@@ -5342,17 +5342,30 @@ button.classList.add('selected');
             loadCalendar();
         });
 
-    document.getElementById('calendarNextMonth')
-        ?.addEventListener('click', function () {
-            displayedMonth++;
+   document.getElementById('calendarNextMonth')
+    ?.addEventListener('click', function () {
 
-            if (displayedMonth > 11) {
-                displayedMonth = 0;
-                displayedYear++;
-            }
+        const now = new Date();
 
-            loadCalendar();
-        });
-})();
-</script>
+        const currentYear = now.getFullYear();
+        const currentMonth = now.getMonth();
 
+        if (
+            displayedYear > currentYear ||
+            (
+                displayedYear === currentYear &&
+                displayedMonth >= currentMonth
+            )
+        ) {
+            return;
+        }
+
+        displayedMonth++;
+
+        if (displayedMonth > 11) {
+            displayedMonth = 0;
+            displayedYear++;
+        }
+
+        loadCalendar();
+    });
