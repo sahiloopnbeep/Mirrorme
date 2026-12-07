@@ -2724,7 +2724,28 @@ button.calendar-day {
 </div>
 <!-- END CALENDAR VIEW -->
 
-        
+
+<!-- INSIGHTS VIEW -->
+<div class="treemap" id="insightsView" style="display:none; width:100%;">
+
+    <h3>My Insights</h3>
+
+    <p>
+        Your personal progress and reflections will be brought together here.
+    </p>
+
+    <button
+        class="treemap-close"
+        type="button"
+        id="insightsClose"
+    >
+        &#8592; Back to Dashboard
+    </button>
+
+</div>
+<!-- END INSIGHTS VIEW -->
+
+
 <div class="treemap" id="nutritionView" style="display:none; width:100%;">
     <h3>Complete Nutritional Recommendation</h3>
 
@@ -5094,6 +5115,8 @@ async function saveHistoricalReflection() {
 (function () {
     const calendarView = document.getElementById('calendarView');
     const calendarLink = document.getElementById('calendarLink');
+    const insightsLink = document.getElementById('insightsLink');
+const insightsView = document.getElementById('insightsView');
     const calendarDays = document.getElementById('calendarDays');
     const monthLabel = document.getElementById('calendarMonthLabel');
     const message = document.getElementById('calendarMessage');
@@ -5317,7 +5340,36 @@ button.classList.add('selected');
 
         loadCalendar();
     }
+function openInsights() {
+    document.querySelectorAll(
+        '#treemap, #nutritionView, #profileView, #baselineView, #knowledgeBankView, #calendarView'
+    ).forEach(view => {
+        view.style.display = 'none';
+        view.classList.remove('show');
+    });
 
+    const placeholder = document.getElementById('placeholder');
+    if (placeholder) placeholder.style.display = 'none';
+
+    const todayView = document.getElementById('todaysReflectionView');
+    const historyView = document.getElementById('myDailyReflectionView');
+
+    if (todayView) todayView.style.display = 'none';
+    if (historyView) historyView.style.display = 'none';
+
+    insightsView.style.display = 'block';
+
+    document.querySelectorAll('.data-btn').forEach(button => {
+        button.classList.remove('active');
+    });
+}
+
+function closeInsights() {
+    insightsView.style.display = 'none';
+
+    const placeholder = document.getElementById('placeholder');
+    if (placeholder) placeholder.style.display = 'block';
+}
     function closeCalendar() {
         calendarView.style.display = 'none';
 
@@ -5326,6 +5378,10 @@ button.classList.add('selected');
     }
 
     calendarLink.addEventListener('click', openCalendar);
+    insightsLink.addEventListener('click', openInsights);
+
+document.getElementById('insightsClose')
+    ?.addEventListener('click', closeInsights);
 
     document.getElementById('calendarClose')
         ?.addEventListener('click', closeCalendar);
