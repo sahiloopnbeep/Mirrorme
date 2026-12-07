@@ -5344,6 +5344,22 @@ button.classList.add('selected');
 
   document.getElementById('calendarNextMonth')
     ?.addEventListener('click', function () {
+
+        const now = new Date();
+
+        const currentYear = now.getFullYear();
+        const currentMonth = now.getMonth();
+
+        if (
+            displayedYear > currentYear ||
+            (
+                displayedYear === currentYear &&
+                displayedMonth >= currentMonth
+            )
+        ) {
+            return;
+        }
+
         displayedMonth++;
 
         if (displayedMonth > 11) {
@@ -5353,3 +5369,5 @@ button.classList.add('selected');
 
         loadCalendar();
     });
+})();
+</script>
