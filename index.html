@@ -2024,9 +2024,41 @@ button.calendar-day {
     outline: 2px solid #C49A36;
     outline-offset: 3px;
 }
+/* INSIGHTS CHART DISPLAY */
 
+.insights-chart-container {
+    position: relative;
+    width: 100%;
+    height: 260px;
+    margin: 16px 0 24px;
+}
+
+.insights-daily-details {
+    margin: 12px 0 20px;
+    font-size: 0.9rem;
+}
+
+.insights-daily-details summary {
+    cursor: pointer;
+    font-weight: 600;
+    padding: 10px 0;
+}
+
+.insights-daily-details table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+}
+
+.insights-daily-details th,
+.insights-daily-details td {
+    padding: 9px 7px;
+    border-bottom: 1px solid #ddd;
+    text-align: left;
+    font-size: 0.85rem;
+}
 </style>
-
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 
 <body>
@@ -5340,6 +5372,444 @@ button.classList.add('selected');
 
         loadCalendar();
     }
+    
+    // INSIGHTS DATA AND CHARTS
+
+    const insightsFields = [
+        'well_being',
+        'sleep_quality',
+        'active_days',
+        'physical_energy',
+        'diet_quality',
+        'food_confidence'
+    ];
+
+    const insightsGroups = {
+        nutrition: {
+            fields: ['diet_quality', 'food_confidence'],
+            labels: ['Diet Quality', 'Food Confidence'],
+            color: 'rgba(142, 79, 202, 0.96)',
+            border: '#D8B8FF'
+        },
+        movement: {
+            fields: ['active_days', 'physical_energy'],
+            labels: ['Active Days', 'Physical Energy'],
+            color: 'rgba(24, 145, 119, 0.96)',
+            border: '#8BE2CB'
+        },
+        mind: {
+            fields: ['well_being', 'sleep_quality'],
+            labels: ['Well-being', 'Sleep Quality'],
+            color: 'rgba(222, 139, 35, 0.97)',
+            border: '#FFD18A'
+        }
+    };
+
+    let insightsCharts = {};
+
+    function getWeekStart(dateString) {
+        const parts = dateString.split('-').map(Number);
+        const date = new Date(parts[0], parts[1] - 1, parts[2]);
+
+        const day = date.getDay();
+        date.setDate(date.getDate() - (day === 0 ? 6 : day - 1));
+
+        return dateKey(
+            date.getFullYear(),
+            date.getMonth(),
+            date.getDate()
+        );
+    }
+
+    function getWeeklyInsights(records) {
+        const weeks = {};
+
+        records.forEach(record => {
+            const week = getWeekStart(record.log_date);
+
+            if (!weeks[week]) {
+                weeks[week] = {};
+                insightsFields.forEach(field => {
+                    weeks[week][field] = [];
+                });
+            }
+
+            insightsFields.forEach(field => {
+                const value = record[field];
+
+                if (
+                    value !== null &&
+                    value !== undefined &&
+                    value !== '' &&
+                    Number.isFinite(Number(value)) &&
+                    Number(value) >= 1 &&
+                    Number(value) <= 5
+                ) {
+                    weeks[week][field].push(Number(value));
+                }
+            });
+        });
+
+        return Object.keys(weeks).sort().map(week => {
+            const averages = {};
+
+            insightsFields.forEach(field => {
+                const values = weeks[week][field];
+
+                averages[field] = values.length
+                    ? Number((
+                        values.reduce((sum, value) => sum + value, 0) /
+                        values.length
+                    ).toFixed(2))
+                    : null;
+            });
+
+            return {
+                week,
+                averages
+            };
+        });
+    }
+
+    function averageFields(averages, fields) {
+        const values = fields
+            .map(field => averages[field])
+            .filter(value => value !== null);
+
+        if (!values.length) return null;
+
+        return Number((
+            values.reduce((sum, value) => sum + value, 0) /
+            values.length
+        ).toFixed(2));
+    }
+
+    function createInsightsChart(canvasId, labels, datasets) {
+        const canvas = document.getElementById(canvasId);
+
+        if (!canvas) return;
+
+        if (insightsCharts[canvasId]) {
+            insightsCharts[canvasId].destroy();
+        }
+
+        insightsCharts[canvasId] = new Chart(canvas, {
+            type: 'line',
+            data: {
+                labels,
+                datasets
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: {
+                    intersect: false,
+                    mode: 'index'
+                },
+                scales: {
+                    y: {
+                        min: 1,
+                        max: 5,
+                        ticks: {
+                            stepSize: 1
+                        },
+                        title: {
+                            display: true,
+                            text: 'Rating (1–5 stars)'
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+    }
+
+    function showDailyInsightDetails(records, groupKey) {
+        const group = insightsGroups[groupKey];
+
+        const canvas = document.getElementById(
+            `${groupKey}InsightsChart`
+        );
+
+        if (!canvas) return;
+
+        const item = canvas.closest('.journey-insight-item');
+        if (!item) return;
+
+        let details = item.querySelector('.insights-daily-details');
+
+        if (!details) {
+            details = document.createElement('details');
+            details.className = 'insights-daily-details';
+            item.appendChild(details);
+        }
+
+        details.replaceChildren();
+
+        const summary = document.createElement('summary');
+        summary.textContent = 'View daily ratings';
+        details.appendChild(summary);
+
+        const table = document.createElement('table');
+        const thead = document.createElement('thead');
+        const header = document.createElement('tr');
+
+        ['Date', ...group.labels].forEach(label => {
+            const th = document.createElement('th');
+            th.textContent = label;
+            header.appendChild(th);
+        });
+
+        thead.appendChild(header);
+        table.appendChild(thead);
+
+        const tbody = document.createElement('tbody');
+
+        records
+            .filter(record =>
+                group.fields.some(field =>
+                    record[field] !== null &&
+                    record[field] !== undefined &&
+                    record[field] !== ''
+                )
+            )
+            .sort((a, b) => a.log_date.localeCompare(b.log_date))
+            .forEach(record => {
+                const tr = document.createElement('tr');
+
+                const dateCell = document.createElement('td');
+                dateCell.textContent = record.log_date;
+                tr.appendChild(dateCell);
+
+                group.fields.forEach(field => {
+                    const td = document.createElement('td');
+                    const value = record[field];
+
+                    td.textContent =
+                        value !== null &&
+                        value !== undefined &&
+                        value !== ''
+                            ? `${value} ★`
+                            : '—';
+
+                    tr.appendChild(td);
+                });
+
+                tbody.appendChild(tr);
+            });
+
+        table.appendChild(tbody);
+        details.appendChild(table);
+    }
+
+    function renderInsights(records) {
+        const weekly = getWeeklyInsights(records);
+
+        const labels = weekly.map(item => {
+            const parts = item.week.split('-').map(Number);
+            return new Date(
+                parts[0],
+                parts[1] - 1,
+                parts[2]
+            ).toLocaleDateString(undefined, {
+                day: 'numeric',
+                month: 'short'
+            });
+        });
+
+        const overallValues = weekly.map(item =>
+            averageFields(item.averages, insightsFields)
+        );
+
+        createInsightsChart(
+            'collectiveInsightsChart',
+            labels,
+            [{
+                label: 'Overall Reflection Average',
+                data: overallValues,
+                borderColor: '#888888',
+                backgroundColor: '#888888',
+                tension: 0.3,
+                spanGaps: false
+            }]
+        );
+
+        Object.keys(insightsGroups).forEach(groupKey => {
+            const group = insightsGroups[groupKey];
+
+            const datasets = group.fields.map((field, index) => ({
+                label: group.labels[index],
+                data: weekly.map(item => item.averages[field]),
+                borderColor: index === 0 ? group.color : group.border,
+                backgroundColor: index === 0 ? group.color : group.border,
+                tension: 0.3,
+                spanGaps: false
+            }));
+
+            createInsightsChart(
+                `${groupKey}InsightsChart`,
+                labels,
+                datasets
+            );
+
+            showDailyInsightDetails(records, groupKey);
+        });
+
+        const observations = document.getElementById(
+            'insightsObservations'
+        );
+
+        if (!observations) return;
+
+        observations.replaceChildren();
+
+        const validOverall = overallValues.filter(
+            value => value !== null
+        );
+
+        if (!validOverall.length) {
+            observations.textContent =
+                'Your reflection observations will appear as you record your daily ratings.';
+            return;
+        }
+
+        const first = validOverall[0];
+        const last = validOverall[validOverall.length - 1];
+        const difference = Number((last - first).toFixed(2));
+
+        const paragraph = document.createElement('p');
+
+        if (validOverall.length < 2) {
+            paragraph.textContent =
+                'More weekly reflections are needed before a trend can be identified.';
+        } else if (difference >= 0.3) {
+            paragraph.textContent =
+                `Your overall reflection average has improved by ${difference.toFixed(2)} points between the first and latest recorded weeks.`;
+        } else if (difference <= -0.3) {
+            paragraph.textContent =
+                `Your overall reflection average has declined by ${Math.abs(difference).toFixed(2)} points between the first and latest recorded weeks.`;
+        } else {
+            paragraph.textContent =
+                'Your overall reflection average has remained relatively stable between the first and latest recorded weeks.';
+        }
+
+        observations.appendChild(paragraph);
+    }
+
+    async function loadInsightsData() {
+        const observations = document.getElementById(
+            'insightsObservations'
+        );
+
+        if (observations) {
+            observations.textContent = 'Loading your reflection insights...';
+        }
+
+        try {
+            const enrollmentDate = getEnrollmentDate();
+
+            if (!enrollmentDate) {
+                throw new Error(
+                    'Your enrolment date could not be retrieved.'
+                );
+            }
+
+            const today = localTodayKey();
+
+            if (enrollmentDate > today) {
+                throw new Error(
+                    'Your reflection journey has not started yet.'
+                );
+            }
+
+            const startParts = enrollmentDate.split('-').map(Number);
+            const endParts = today.split('-').map(Number);
+
+            const start = new Date(
+                startParts[0],
+                startParts[1] - 1,
+                1
+            );
+
+            const end = new Date(
+                endParts[0],
+                endParts[1] - 1,
+                1
+            );
+
+            const months = [];
+
+            for (
+                let date = new Date(start);
+                date <= end;
+                date.setMonth(date.getMonth() + 1)
+            ) {
+                months.push(
+                    `${date.getFullYear()}-${String(
+                        date.getMonth() + 1
+                    ).padStart(2, '0')}`
+                );
+            }
+
+            const responses = await Promise.all(
+                months.map(async month => {
+                    const response = await fetch(
+                        `/api/daily-reflections?today=${encodeURIComponent(today)}&month=${encodeURIComponent(month)}`,
+                        {
+                            method: 'GET',
+                            credentials: 'same-origin',
+                            cache: 'no-store'
+                        }
+                    );
+
+                    const result = await response.json();
+
+                    if (!response.ok || result.success !== true) {
+                        throw new Error(
+                            result.error || 'Unable to load reflection history.'
+                        );
+                    }
+
+                    return Array.isArray(result.reflections)
+                        ? result.reflections
+                        : [];
+                })
+            );
+
+            const recordMap = new Map();
+
+            responses.flat().forEach(record => {
+                if (
+                    record.log_date >= enrollmentDate &&
+                    record.log_date <= today
+                ) {
+                    recordMap.set(record.log_date, record);
+                }
+            });
+
+            const records = Array.from(recordMap.values())
+                .sort((a, b) =>
+                    a.log_date.localeCompare(b.log_date)
+                );
+
+            renderInsights(records);
+
+        } catch (error) {
+            console.error('Insights loading error:', error);
+
+            if (observations) {
+                observations.textContent = error.message;
+            }
+        }
+    }
+
+    // END INSIGHTS DATA AND CHARTS
+
 function openInsights() {
     document.querySelectorAll(
         '#treemap, #nutritionView, #profileView, #baselineView, #knowledgeBankView, #calendarView'
@@ -5362,6 +5832,7 @@ function openInsights() {
     document.querySelectorAll('.data-btn').forEach(button => {
         button.classList.remove('active');
     });
+    loadInsightsData();
 }
 
 function closeInsights() {
