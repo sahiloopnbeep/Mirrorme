@@ -5232,24 +5232,45 @@ async function saveHistoricalReflection() {
                 }
 
                 button.addEventListener('click', function () {
-                    const label = new Date(
-                        displayedYear,
-                        displayedMonth,
-                        day
-                    ).toLocaleDateString(undefined, {
-                        day: 'numeric',
-                        month: 'long',
-                        year: 'numeric'
-                    });
+    const selectedDate = key;
+    const today = localTodayKey();
 
-                    const statusText = {
-                        completed: 'Reflection completed',
-                        partial: 'Reflection partially completed',
-                        missing: 'No reflection saved'
-                    };
+    if (selectedDate === today) {
+        closeCalendar();
+        showTodaysReflection();
+        return;
+    }
 
-                    message.textContent = `${label}: ${statusText[status]}.`;
-                });
+    const selected = new Date(
+        displayedYear,
+        displayedMonth,
+        day
+    );
+
+    const current = new Date();
+    current.setHours(0, 0, 0, 0);
+    selected.setHours(0, 0, 0, 0);
+
+    const daysAgo = Math.round(
+        (current - selected) / 86400000
+    );
+
+    reflectionHistory = calendarRecords;
+    selectedReflectionDate = daysAgo;
+    isEditingHistoricalReflection = false;
+
+    closeCalendar();
+
+    const todayView = document.getElementById('todaysReflectionView');
+    const historyView = document.getElementById('myDailyReflectionView');
+
+    if (todayView) todayView.style.display = 'none';
+
+    if (historyView) {
+        historyView.style.display = 'flex';
+        displaySelectedReflection();
+    }
+});
             }
 
             calendarDays.appendChild(button);
