@@ -829,6 +829,11 @@ button.calendar-day {
     outline: 2px solid #8053A6;
     outline-offset: 1px;
 }
+    .calendar-day.selected {
+    outline: 2px solid #44215D;
+    outline-offset: 2px;
+    font-weight: 700;
+}
 
 .calendar-day:disabled {
     opacity: 0.45;
@@ -5108,6 +5113,7 @@ async function saveHistoricalReflection() {
     let displayedYear = now.getFullYear();
     let displayedMonth = now.getMonth();
     let calendarRecords = [];
+    let selectedCalendarDate = null;
 
     function dateKey(year, month, day) {
         return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
@@ -5230,8 +5236,17 @@ async function saveHistoricalReflection() {
                 if (key === today) {
                     button.classList.add('today');
                 }
+                if (key === selectedCalendarDate) {
+    button.classList.add('selected');
+}
 
                 button.addEventListener('click', function () {
+                    selectedCalendarDate = key;
+                    
+                    document.querySelectorAll('.calendar-day.selected')
+    .forEach(day => day.classList.remove('selected'));
+
+button.classList.add('selected');
     const selectedDate = key;
     const today = localTodayKey();
 
