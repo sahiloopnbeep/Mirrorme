@@ -739,6 +739,161 @@ body {
     border-radius: 10px;
     gap: 8px;
 }
+    
+/* CALENDAR VIEW */
+
+#calendarView {
+    width: 100%;
+}
+
+.calendar-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 18px 0;
+}
+
+.calendar-heading strong {
+    color: #44215D;
+    font-size: 1rem;
+}
+
+.calendar-heading button {
+    width: 34px;
+    height: 34px;
+    border: 1px solid #E1E8ED;
+    border-radius: 8px;
+    background: #FFFFFF;
+    color: #44215D;
+    font-size: 1.4rem;
+    cursor: pointer;
+}
+
+.calendar-weekdays,
+.calendar-days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 7px;
+}
+
+.calendar-weekdays {
+    margin-bottom: 8px;
+    text-align: center;
+}
+
+.calendar-weekdays span {
+    color: #82919C;
+    font-size: 0.7rem;
+    font-weight: 700;
+}
+
+.calendar-day {
+    min-height: 54px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 4px;
+    border: 1px solid #E1E8ED;
+    border-radius: 9px;
+    background: #FFFFFF;
+    color: #243447;
+    font: inherit;
+    font-size: 0.8rem;
+}
+
+button.calendar-day {
+    cursor: pointer;
+}
+
+.calendar-day.completed {
+    background: #E8F6EF;
+    border-color: #8BC9A7;
+    color: #176B3A;
+}
+
+.calendar-day.partial {
+    background: #FFF5DF;
+    border-color: #E9C46A;
+    color: #8A5B0A;
+}
+
+.calendar-day.missing {
+    background: #FCEBEC;
+    border-color: #E6A4A8;
+    color: #A8323A;
+}
+
+.calendar-day.today {
+    outline: 2px solid #8053A6;
+    outline-offset: 1px;
+}
+
+.calendar-day:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.calendar-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 20px;
+    color: #526775;
+    font-size: 0.72rem;
+}
+
+.calendar-legend span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.calendar-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+.calendar-dot.completed {
+    background: #48A875;
+}
+
+.calendar-dot.partial {
+    background: #E9B84C;
+}
+
+.calendar-dot.missing {
+    background: #D96B73;
+}
+
+.calendar-message {
+    margin-top: 16px;
+    color: #718391;
+    font-size: 0.78rem;
+    line-height: 1.5;
+}
+
+@media (max-width: 600px) {
+    .calendar-weekdays,
+    .calendar-days {
+        gap: 4px;
+    }
+
+    .calendar-day {
+        min-height: 42px;
+        border-radius: 6px;
+        font-size: 0.7rem;
+    }
+
+    .calendar-legend {
+        gap: 9px;
+        font-size: 0.65rem;
+    }
+}
+
 </style>
 
     
@@ -2511,6 +2666,58 @@ body {
 
     </div>
 </div>
+
+<!-- CALENDAR VIEW -->
+<div class="treemap" id="calendarView" style="display:none; width:100%;">
+
+    <h3>My Calendar</h3>
+
+    <div class="calendar-heading">
+        <button type="button" id="calendarPrevMonth" aria-label="Previous month">
+            &#8249;
+        </button>
+
+        <strong id="calendarMonthLabel">Month Year</strong>
+
+        <button type="button" id="calendarNextMonth" aria-label="Next month">
+            &#8250;
+        </button>
+    </div>
+
+    <div class="calendar-weekdays">
+        <span>Mon</span>
+        <span>Tue</span>
+        <span>Wed</span>
+        <span>Thu</span>
+        <span>Fri</span>
+        <span>Sat</span>
+        <span>Sun</span>
+    </div>
+
+    <div class="calendar-days" id="calendarDays">
+        <p>Loading calendar...</p>
+    </div>
+
+    <div class="calendar-legend">
+        <span><i class="calendar-dot completed"></i> Completed</span>
+        <span><i class="calendar-dot partial"></i> Partial</span>
+        <span><i class="calendar-dot missing"></i> Not completed</span>
+    </div>
+
+    <p id="calendarMessage" class="calendar-message">
+        Select a date to view your reflection.
+    </p>
+
+    <button
+        class="treemap-close"
+        type="button"
+        id="calendarClose"
+    >
+        &#8592; Back to Dashboard
+    </button>
+
+</div>
+<!-- END CALENDAR VIEW -->
 
         
 <div class="treemap" id="nutritionView" style="display:none; width:100%;">
@@ -4877,3 +5084,239 @@ async function saveHistoricalReflection() {
 }
 
 </script>
+    
+<script>
+(function () {
+    const calendarView = document.getElementById('calendarView');
+    const calendarLink = document.getElementById('calendarLink');
+    const calendarDays = document.getElementById('calendarDays');
+    const monthLabel = document.getElementById('calendarMonthLabel');
+    const message = document.getElementById('calendarMessage');
+
+    if (!calendarView || !calendarLink || !calendarDays) return;
+
+    const fields = [
+        'well_being',
+        'sleep_quality',
+        'active_days',
+        'physical_energy',
+        'diet_quality',
+        'food_confidence'
+    ];
+
+    const now = new Date();
+    let displayedYear = now.getFullYear();
+    let displayedMonth = now.getMonth();
+    let calendarRecords = [];
+
+    function dateKey(year, month, day) {
+        return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    }
+
+    function localTodayKey() {
+        const today = new Date();
+        return dateKey(today.getFullYear(), today.getMonth(), today.getDate());
+    }
+
+    function getEnrollmentDate() {
+    const data = typeof currentMemberData !== 'undefined'
+        ? currentMemberData
+        : null;
+
+    if (!data) return null;
+
+        const member = data.member || data.data || data;
+        const submittedAt = member.submitted_at || data.submitted_at;
+
+        if (!submittedAt) return null;
+
+        const date = new Date(submittedAt);
+        if (Number.isNaN(date.getTime())) return null;
+
+        return dateKey(date.getFullYear(), date.getMonth(), date.getDate());
+    }
+
+    function getRecordStatus(record) {
+        if (!record) return 'missing';
+
+        const completed = fields.filter(field =>
+            record[field] !== null &&
+            record[field] !== undefined &&
+            record[field] !== ''
+        ).length;
+
+        if (completed === fields.length) return 'completed';
+        if (completed > 0) return 'partial';
+
+        return 'missing';
+    }
+
+    async function loadCalendar() {
+        calendarDays.innerHTML = '<p>Loading calendar...</p>';
+        message.textContent = 'Loading your reflection records...';
+
+        const today = localTodayKey();
+        const month = `${displayedYear}-${String(displayedMonth + 1).padStart(2, '0')}`;
+
+        try {
+            const response = await fetch(
+                `/api/daily-reflections?today=${encodeURIComponent(today)}&month=${encodeURIComponent(month)}`,
+                {
+                    method: 'GET',
+                    credentials: 'same-origin',
+                    cache: 'no-store'
+                }
+            );
+
+            const result = await response.json();
+
+            if (!response.ok || result.success !== true) {
+                throw new Error(result.error || 'Unable to load calendar.');
+            }
+
+            calendarRecords = Array.isArray(result.reflections)
+                ? result.reflections
+                : [];
+
+            renderCalendar();
+            message.textContent = 'Select a date to view its reflection status.';
+
+        } catch (error) {
+            console.error('Calendar loading error:', error);
+            calendarDays.innerHTML = '<p>Unable to load your calendar. Please try again.</p>';
+            message.textContent = error.message;
+        }
+    }
+
+    function renderCalendar() {
+        const firstDay = new Date(displayedYear, displayedMonth, 1);
+        const totalDays = new Date(displayedYear, displayedMonth + 1, 0).getDate();
+
+        monthLabel.textContent = firstDay.toLocaleDateString(undefined, {
+            month: 'long',
+            year: 'numeric'
+        });
+
+        calendarDays.replaceChildren();
+
+        const enrollmentDate = getEnrollmentDate();
+        const today = localTodayKey();
+
+        let startingOffset = (firstDay.getDay() + 6) % 7;
+
+        for (let i = 0; i < startingOffset; i++) {
+            const blank = document.createElement('span');
+            calendarDays.appendChild(blank);
+        }
+
+        for (let day = 1; day <= totalDays; day++) {
+            const key = dateKey(displayedYear, displayedMonth, day);
+            const button = document.createElement('button');
+
+            button.type = 'button';
+            button.className = 'calendar-day';
+            button.textContent = day;
+
+            const record = calendarRecords.find(item => item.log_date === key);
+            const isFuture = key > today;
+            const beforeEnrollment = enrollmentDate && key < enrollmentDate;
+
+            if (isFuture || beforeEnrollment) {
+                button.disabled = true;
+            } else {
+                const status = getRecordStatus(record);
+                button.classList.add(status);
+
+                if (key === today) {
+                    button.classList.add('today');
+                }
+
+                button.addEventListener('click', function () {
+                    const label = new Date(
+                        displayedYear,
+                        displayedMonth,
+                        day
+                    ).toLocaleDateString(undefined, {
+                        day: 'numeric',
+                        month: 'long',
+                        year: 'numeric'
+                    });
+
+                    const statusText = {
+                        completed: 'Reflection completed',
+                        partial: 'Reflection partially completed',
+                        missing: 'No reflection saved'
+                    };
+
+                    message.textContent = `${label}: ${statusText[status]}.`;
+                });
+            }
+
+            calendarDays.appendChild(button);
+        }
+    }
+
+    function openCalendar() {
+        document.querySelectorAll(
+            '#treemap, #nutritionView, #profileView, #baselineView, #knowledgeBankView'
+        ).forEach(view => {
+            view.style.display = 'none';
+            view.classList.remove('show');
+        });
+
+        const placeholder = document.getElementById('placeholder');
+        if (placeholder) placeholder.style.display = 'none';
+
+        const todayView = document.getElementById('todaysReflectionView');
+        const historyView = document.getElementById('myDailyReflectionView');
+
+        if (todayView) todayView.style.display = 'none';
+        if (historyView) historyView.style.display = 'none';
+
+        calendarView.style.display = 'block';
+
+        document.querySelectorAll('.data-btn').forEach(button => {
+            button.classList.remove('active');
+        });
+
+        loadCalendar();
+    }
+
+    function closeCalendar() {
+        calendarView.style.display = 'none';
+
+        const placeholder = document.getElementById('placeholder');
+        if (placeholder) placeholder.style.display = 'block';
+    }
+
+    calendarLink.addEventListener('click', openCalendar);
+
+    document.getElementById('calendarClose')
+        ?.addEventListener('click', closeCalendar);
+
+    document.getElementById('calendarPrevMonth')
+        ?.addEventListener('click', function () {
+            displayedMonth--;
+
+            if (displayedMonth < 0) {
+                displayedMonth = 11;
+                displayedYear--;
+            }
+
+            loadCalendar();
+        });
+
+    document.getElementById('calendarNextMonth')
+        ?.addEventListener('click', function () {
+            displayedMonth++;
+
+            if (displayedMonth > 11) {
+                displayedMonth = 0;
+                displayedYear++;
+            }
+
+            loadCalendar();
+        });
+})();
+</script>
+
