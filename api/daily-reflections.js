@@ -345,10 +345,12 @@ async function saveReflection(
 }
 
 
+
 async function getReflectionHistory(
     memberId,
     today,
-    config
+    config,
+    month
 ) {
     if (!isValidDate(today)) {
         throw Object.assign(
@@ -357,20 +359,55 @@ async function getReflectionHistory(
         );
     }
 
-    const start = new Date(
-        today + 'T00:00:00.000Z'
-    );
+    let startDate;
+    let endDate;
 
-    start.setUTCDate(start.getUTCDate() - 2);
+    if (month) {
+        if (!/^\d{4}-\d{2}$/.test(month)) {
+            throw Object.assign(
+                new Error('Invalid calendar month'),
+                { status: 400 }
+            );
+        }
 
-    const startDate = start.toISOString().slice(0, 10);
+        const [year, monthNumber] = month.split('-').map(Number);
+
+        if (monthNumber < 1 || monthNumber > 12) {
+            throw Object.assign(
+                new Error('Invalid calendar month'),
+                { status: 400 }
+            );
+        }
+
+        startDate = `${month}-01`;
+
+        const lastDay = new Date(
+            Date.UTC(year, monthNumber, 0)
+        ).getUTCDate();
+
+        endDate = `${month}-${String(lastDay).padStart(2, '0')}`;
+
+        if (startDate > today) {
+            return [];
+        }
+
+        if (endDate > today) {
+            endDate = today;
+        }
+    } else {
+        const start = new Date(today + 'T00:00:00.000Z');
+        start.setUTCDate(start.getUTCDate() - 2);
+
+        startDate = start.toISOString().slice(0, 10);
+        endDate = today;
+    }
 
     const url =
         config.url +
         '/rest/v1/daily_logs?select=id,log_date,well_being,sleep_quality,active_days,physical_energy,diet_quality,food_confidence,locked,confirmed_at,created_at' +
         '&member_id=eq.' + encodeURIComponent(memberId) +
         '&log_date=gte.' + startDate +
-        '&log_date=lte.' + today +
+        '&log_date=lte.' + endDate +
         '&order=log_date.desc';
 
     return await fetchJson(url, {
@@ -378,6 +415,7 @@ async function getReflectionHistory(
         headers: config.headers
     });
 }
+
 
 module.exports = async function handler(req, res) {
     res.setHeader('Cache-Control', 'no-store');
@@ -421,12 +459,14 @@ module.exports = async function handler(req, res) {
         }
 
         const today = req.query?.today;
+const month = req.query?.month;
 
-        const reflections = await getReflectionHistory(
-            memberId,
-            today,
-            config
-        );
+const reflections = await getReflectionHistory(
+    memberId,
+    today,
+    config,
+    month
+);
 
         return respond(res, 200, {
             success: true,
