@@ -108,8 +108,8 @@ module.exports = async function handler(req, res) {
             verification = await verifyRegistrationResponse({
                 response: credentialResponse,
                 expectedChallenge: savedChallenge.challenge,
-                expectedOrigin: "https://mirrorme-drab.vercel.app",
-                expectedRPID: "mirrorme-drab.vercel.app",
+                expectedOrigin: "https://mirrorme-q9uvnzgxe-sahitya-s-projects.vercel.app",
+                expectedRPID: "mirrorme-q9uvnzgxe-sahitya-s-projects.vercel.app",
                 requireUserVerification: true
             });
         } catch (error) {
