@@ -115,7 +115,7 @@ module.exports = async function handler(req, res) {
 
         const options = await generateRegistrationOptions({
             rpName: "Mirror Me",
-            rpID: "mirrorme-q9uvnzgxe-sahitya-s-s-projects.vercel.app",
+            rpID: "mirrorme-git-passkey-registration-prep-sahitya-s-projects.vercel.app",
             userName: "member-" + memberId,
             userDisplayName: "Mirror Me Member",
             attestationType: "none",
