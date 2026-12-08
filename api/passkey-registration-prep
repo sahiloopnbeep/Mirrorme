@@ -124,10 +124,10 @@ module.exports = async function handler(req, res) {
                 transports: passkey.transports || []
             })),
             authenticatorSelection: {
-                residentKey: "preferred",
-                userVerification: "required"
-            },
-            preferredAuthenticatorType: "localDevice"
+    residentKey: "preferred",
+    userVerification: "required",
+    authenticatorAttachment: "platform"
+}
         });
 
         const challengeToken = crypto
