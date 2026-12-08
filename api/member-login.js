@@ -76,8 +76,8 @@ module.exports = async function handler(req, res) {
         res.setHeader(
             'Set-Cookie',
             'mirror_me_session=' +
-            session +
-            '; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=28800'
+session +
+'; HttpOnly; Secure; SameSite=None; Partitioned; Path=/; Max-Age=28800'
         );
 
         return res.status(200).json({
