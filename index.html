@@ -2757,14 +2757,59 @@ button.calendar-day {
 <!-- END CALENDAR VIEW -->
 
 
+
 <!-- INSIGHTS VIEW -->
 <div class="treemap" id="insightsView" style="display:none; width:100%;">
 
     <h3>My Insights</h3>
 
-    <p>
-        Your personal progress and reflections will be brought together here.
-    </p>
+    <!-- COLLECTIVE REFLECTION PROGRESS -->
+    <div class="insights-card collective-insights">
+        <h3>Overall Reflection Progress</h3>
+        <p>Combined weekly progress across all six reflection parameters.</p>
+
+        <div class="insights-chart-container">
+            <canvas id="collectiveInsightsChart"></canvas>
+        </div>
+    </div>
+
+    <!-- JOURNEY CIRCLE TRENDS -->
+    <div class="insights-card">
+        <h3>Journey Circle Trends</h3>
+
+        <div class="journey-insight-item">
+            <h4>Nutrition</h4>
+            <p>Diet Quality · Food Confidence</p>
+            <div class="insights-chart-container">
+                <canvas id="nutritionInsightsChart"></canvas>
+            </div>
+        </div>
+
+        <div class="journey-insight-item">
+            <h4>Movement</h4>
+            <p>Active Days · Physical Energy</p>
+            <div class="insights-chart-container">
+                <canvas id="movementInsightsChart"></canvas>
+            </div>
+        </div>
+
+        <div class="journey-insight-item">
+            <h4>Mind</h4>
+            <p>Well-being · Sleep Quality</p>
+            <div class="insights-chart-container">
+                <canvas id="mindInsightsChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- REFLECTION OBSERVATIONS -->
+    <div class="insights-card">
+        <h3>Reflection Observations</h3>
+
+        <div id="insightsObservations">
+            <p>Your reflection patterns will appear here.</p>
+        </div>
+    </div>
 
     <button
         class="treemap-close"
@@ -2776,7 +2821,6 @@ button.calendar-day {
 
 </div>
 <!-- END INSIGHTS VIEW -->
-
 
 <div class="treemap" id="nutritionView" style="display:none; width:100%;">
     <h3>Complete Nutritional Recommendation</h3>
