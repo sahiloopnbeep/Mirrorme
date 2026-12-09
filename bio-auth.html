@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Bio Authenticate | Dietologics</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
     <style>
         * {
             box-sizing: border-box;
@@ -98,6 +99,10 @@
             opacity: 0.6;
         }
 
+        #retryEnrollmentButton {
+            display: none;
+        }
+
         #status {
             display: none;
             margin-top: 20px;
@@ -141,12 +146,15 @@
         }
     </style>
 </head>
+
 <body>
 
     <main class="auth-card">
+
         <div class="brand">Dietologics</div>
 
         <section id="registrationPanel">
+
             <h1>Bio Authenticate</h1>
 
             <p class="intro">
@@ -156,7 +164,9 @@
             </p>
 
             <form id="emailForm">
+
                 <label for="email">Email Address</label>
+
                 <input
                     type="email"
                     id="email"
@@ -168,11 +178,15 @@
                 <button type="submit" id="sendButton">
                     Verify Email Address
                 </button>
+
             </form>
+
         </section>
 
         <section id="verifiedPanel">
+
             <div class="verified-mark">✓</div>
+
             <h1>Email Verified</h1>
 
             <p class="intro">
@@ -184,6 +198,14 @@
                 Biometric passkey registration will establish
                 your personal authentication credential.
             </div>
+
+            <button
+                type="button"
+                id="retryEnrollmentButton"
+            >
+                Retry Enrollment
+            </button>
+
         </section>
 
         <div id="status" role="status" aria-live="polite"></div>
@@ -191,11 +213,16 @@
         <div class="footer">
             BODY BALANCE · DIETOLOGICS
         </div>
+
     </main>
 
     <script>
-        const SUPABASE_URL = "https://iizpxuvojsfuulljmhkl.supabase.co";
-        const SUPABASE_KEY = "sb_publishable_G9Athn6C6Pjmdj3P5tGPaw_CmUuxs54";
+
+        const SUPABASE_URL =
+            "https://iizpxuvojsfuulljmhkl.supabase.co";
+
+        const SUPABASE_KEY =
+            "sb_publishable_G9Athn6C6Pjmdj3P5tGPaw_CmUuxs54";
 
         const supabaseClient = window.supabase.createClient(
             SUPABASE_URL,
@@ -210,138 +237,328 @@
             }
         );
 
-        const emailForm = document.getElementById("emailForm");
-        const emailInput = document.getElementById("email");
-        const sendButton = document.getElementById("sendButton");
-        const statusBox = document.getElementById("status");
-        const registrationPanel = document.getElementById("registrationPanel");
-        const verifiedPanel = document.getElementById("verifiedPanel");
+        const emailForm =
+            document.getElementById("emailForm");
+
+        const emailInput =
+            document.getElementById("email");
+
+        const sendButton =
+            document.getElementById("sendButton");
+
+        const statusBox =
+            document.getElementById("status");
+
+        const registrationPanel =
+            document.getElementById("registrationPanel");
+
+        const verifiedPanel =
+            document.getElementById("verifiedPanel");
+
+        const retryEnrollmentButton =
+            document.getElementById("retryEnrollmentButton");
+
+
+        let enrollmentSaved = false;
+        let enrollmentInProgress = false;
+        let currentVerifiedSession = null;
+
 
         function showStatus(message) {
             statusBox.textContent = message;
             statusBox.style.display = "block";
         }
 
-        let enrollmentSaved = false;
-let enrollmentInProgress = false;
 
-async function showVerified(session) {
-    if (enrollmentSaved) {
-        registrationPanel.style.display = "none";
-        verifiedPanel.style.display = "block";
-        statusBox.style.display = "none";
-        return;
-    }
-
-    if (enrollmentInProgress) return;
-
-    if (!session || !session.access_token) {
-        showStatus("Your verified session could not be found. Please try again.");
-        return;
-    }
-
-    enrollmentInProgress = true;
-    showStatus("Verifying your identity and preparing your onboarding record...");
-
-    try {
-        const response = await fetch("/api/bio-auth-enrollment", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "Authorization": "Bearer " + session.access_token
-            },
-            body: JSON.stringify({})
-        });
-
-        const result = await response.json();
-
-        if (!response.ok || !result.success) {
-            throw new Error(
-                result.error || "Unable to save your onboarding record."
-            );
+        function showVerifiedPanel() {
+            registrationPanel.style.display = "none";
+            verifiedPanel.style.display = "block";
         }
 
-        enrollmentSaved = true;
 
-        registrationPanel.style.display = "none";
-        verifiedPanel.style.display = "block";
+        async function showVerified(session) {
 
-        showStatus("Your email identity and onboarding record have been saved successfully.");
-
-    } catch (error) {
-        showStatus(error.message);
-    } finally {
-        enrollmentInProgress = false;
-    }
-}
-        async function checkVerifiedSession() {
-            const { data, error } = await supabaseClient.auth.getSession();
-
-            if (error) {
-                showStatus("We could not confirm your session. Please try again.");
+            if (
+                !session ||
+                !session.user ||
+                !session.user.email_confirmed_at
+            ) {
                 return;
             }
 
-            if (data.session && data.session.user) {
-                const user = data.session.user;
+            currentVerifiedSession = session;
 
-                if (user.email && user.email_confirmed_at) {
-                    showVerified(data.session);
-                }
-            }
-        }
+            showVerifiedPanel();
 
-        emailForm.addEventListener("submit", async function(event) {
-            event.preventDefault();
-
-            const email = emailInput.value.trim().toLowerCase();
-
-            if (!email) {
-                showStatus("Please enter your email address.");
+            if (enrollmentSaved || enrollmentInProgress) {
                 return;
             }
 
-            sendButton.disabled = true;
-            sendButton.textContent = "Sending verification link...";
-            statusBox.style.display = "none";
-
-            const redirectTo = window.location.origin + "/bio-auth.html";
-
-            const { error } = await supabaseClient.auth.signInWithOtp({
-                email: email,
-                options: {
-                    emailRedirectTo: redirectTo,
-                    shouldCreateUser: true
-                }
-            });
-
-            sendButton.disabled = false;
-            sendButton.textContent = "Verify Email Address";
-
-            if (error) {
-                showStatus("Unable to send the verification email: " + error.message);
+            if (!session.access_token) {
+                showStatus(
+                    "Your email is verified, but your login session is unavailable."
+                );
+                retryEnrollmentButton.style.display = "block";
                 return;
             }
+
+            enrollmentInProgress = true;
+
+            retryEnrollmentButton.style.display = "none";
 
             showStatus(
-                "A verification link has been sent to " +
-                email +
-                ". Open that email and follow the link to continue."
+                "Email verified. Saving your Bio Authentication enrollment..."
             );
-        });
 
-        supabaseClient.auth.onAuthStateChange(function(event, session) {
+            try {
+
+                const response = await fetch(
+                    "/api/bio-auth-enrollment",
+                    {
+                        method: "POST",
+
+                        headers: {
+                            "Content-Type": "application/json",
+                            "Authorization":
+                                "Bearer " + session.access_token
+                        },
+
+                        body: JSON.stringify({})
+                    }
+                );
+
+                const responseText = await response.text();
+
+                let result;
+
+                try {
+                    result = JSON.parse(responseText);
+                } catch {
+                    throw new Error(
+                        "Invalid response from Vercel. HTTP " +
+                        response.status
+                    );
+                }
+
+                if (!response.ok || !result.success) {
+                    throw new Error(
+                        "HTTP " + response.status + ": " +
+                        (result.error ||
+                            "Unable to save onboarding record.")
+                    );
+                }
+
+                enrollmentSaved = true;
+
+                retryEnrollmentButton.style.display = "none";
+
+                showStatus(
+                    "Your email identity and onboarding record have been saved successfully."
+                );
+
+            } catch (error) {
+
+                showStatus(
+                    "Your email is verified, but enrollment could not be saved. " +
+                    error.message
+                );
+
+                retryEnrollmentButton.style.display = "block";
+
+            } finally {
+
+                enrollmentInProgress = false;
+
+            }
+        }
+
+
+        async function checkVerifiedSession() {
+
+            const { data, error } =
+                await supabaseClient.auth.getSession();
+
+            if (error) {
+                showStatus(
+                    "We could not retrieve your login session: " +
+                    error.message
+                );
+                return;
+            }
+
+            const session = data.session;
+
             if (
-                event === "SIGNED_IN" &&
                 session &&
                 session.user &&
                 session.user.email_confirmed_at
             ) {
-                showVerified(session);
+                await showVerified(session);
             }
-        });
+        }
+
+
+        emailForm.addEventListener(
+            "submit",
+            async function(event) {
+
+                event.preventDefault();
+
+                const email =
+                    emailInput.value.trim().toLowerCase();
+
+                if (!email) {
+                    showStatus("Please enter your email address.");
+                    return;
+                }
+
+                sendButton.disabled = true;
+
+                sendButton.textContent =
+                    "Checking existing session...";
+
+                statusBox.style.display = "none";
+
+                try {
+
+                    const { data, error } =
+                        await supabaseClient.auth.getSession();
+
+                    if (error) {
+                        throw error;
+                    }
+
+                    const existingSession = data.session;
+
+                    if (
+                        existingSession &&
+                        existingSession.user &&
+                        existingSession.user.email_confirmed_at
+                    ) {
+
+                        const existingEmail =
+                            existingSession.user.email.toLowerCase();
+
+                        if (existingEmail === email) {
+
+                            sendButton.disabled = false;
+
+                            sendButton.textContent =
+                                "Verify Email Address";
+
+                            await showVerified(existingSession);
+
+                            return;
+                        }
+
+                        showStatus(
+                            "A different email address is currently signed in. Please use that email or sign out before continuing."
+                        );
+
+                        return;
+                    }
+
+                    sendButton.textContent =
+                        "Sending verification link...";
+
+                    const redirectTo =
+                        window.location.origin + "/bio-auth.html";
+
+                    const { error: otpError } =
+                        await supabaseClient.auth.signInWithOtp({
+
+                            email: email,
+
+                            options: {
+                                emailRedirectTo: redirectTo,
+                                shouldCreateUser: true
+                            }
+
+                        });
+
+                    if (otpError) {
+                        throw otpError;
+                    }
+
+                    showStatus(
+                        "A verification link has been sent to " +
+                        email +
+                        ". Open that email and follow the link to continue."
+                    );
+
+                } catch (error) {
+
+                    showStatus(
+                        "Unable to continue: " + error.message
+                    );
+
+                } finally {
+
+                    sendButton.disabled = false;
+
+                    sendButton.textContent =
+                        "Verify Email Address";
+
+                }
+
+            }
+        );
+
+
+        retryEnrollmentButton.addEventListener(
+            "click",
+            async function() {
+
+                const { data, error } =
+                    await supabaseClient.auth.getSession();
+
+                if (error) {
+                    showStatus(
+                        "Unable to retrieve your session: " +
+                        error.message
+                    );
+                    return;
+                }
+
+                const session =
+                    data.session || currentVerifiedSession;
+
+                if (!session) {
+                    showStatus(
+                        "Your verified session is unavailable. Please authenticate again."
+                    );
+                    return;
+                }
+
+                await showVerified(session);
+
+            }
+        );
+
+
+        supabaseClient.auth.onAuthStateChange(
+            function(event, session) {
+
+                if (
+                    session &&
+                    session.user &&
+                    session.user.email_confirmed_at &&
+                    (
+                        event === "SIGNED_IN" ||
+                        event === "INITIAL_SESSION" ||
+                        event === "TOKEN_REFRESHED" ||
+                        event === "USER_UPDATED"
+                    )
+                ) {
+                    showVerified(session);
+                }
+
+            }
+        );
+
 
         checkVerifiedSession();
+
     </script>
 
 </body>
