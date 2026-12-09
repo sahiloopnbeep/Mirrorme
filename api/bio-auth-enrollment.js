@@ -41,14 +41,14 @@ const serviceKey = isPreview
         }
 
         const authResponse = await fetch(
-            new URL("/auth/v1/user", supabaseUrl).toString(),
-            {
-                headers: {
-                    apikey: serviceKey,
-                    Authorization: "Bearer " + accessToken
-                }
-            }
-        );
+    new URL("/auth/v1/user", supabaseUrl).toString(),
+    {
+        headers: {
+            apikey: "sb_publishable_G9Athn6C6Pjmdj3P5tGPaw_CmUuxs54",
+            Authorization: "Bearer " + accessToken
+        }
+    }
+);
 
         if (!authResponse.ok) {
             return res.status(401).json({
