@@ -10,8 +10,15 @@ module.exports = async function handler(req, res) {
     }
 
     try {
-        const supabaseUrl = process.env.SUPABASE_URL;
-        const serviceKey = process.env.SUPABASESERVICEROLEKEY;
+        const isPreview = process.env.VERCEL_ENV === "preview";
+
+const supabaseUrl = isPreview
+    ? process.env.SUPABASE_URL_PREVIEW
+    : process.env.SUPABASE_URL;
+
+const serviceKey = isPreview
+    ? process.env.SUPABASE_SERVICE_ROLE_KEY_PREVIEW
+    : process.env.SUPABASESERVICEROLEKEY;
 
         if (!supabaseUrl || !serviceKey) {
             return res.status(500).json({
