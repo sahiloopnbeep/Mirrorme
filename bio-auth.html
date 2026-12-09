@@ -222,12 +222,58 @@
             statusBox.style.display = "block";
         }
 
-        function showVerified(email) {
-            registrationPanel.style.display = "none";
-            verifiedPanel.style.display = "block";
-            statusBox.style.display = "none";
+        let enrollmentSaved = false;
+let enrollmentInProgress = false;
+
+async function showVerified(session) {
+    if (enrollmentSaved) {
+        registrationPanel.style.display = "none";
+        verifiedPanel.style.display = "block";
+        statusBox.style.display = "none";
+        return;
+    }
+
+    if (enrollmentInProgress) return;
+
+    if (!session || !session.access_token) {
+        showStatus("Your verified session could not be found. Please try again.");
+        return;
+    }
+
+    enrollmentInProgress = true;
+    showStatus("Verifying your identity and preparing your onboarding record...");
+
+    try {
+        const response = await fetch("/api/bio-auth-enrollment", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + session.access_token
+            },
+            body: JSON.stringify({})
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(
+                result.error || "Unable to save your onboarding record."
+            );
         }
 
+        enrollmentSaved = true;
+
+        registrationPanel.style.display = "none";
+        verifiedPanel.style.display = "block";
+
+        showStatus("Your email identity and onboarding record have been saved successfully.");
+
+    } catch (error) {
+        showStatus(error.message);
+    } finally {
+        enrollmentInProgress = false;
+    }
+}
         async function checkVerifiedSession() {
             const { data, error } = await supabaseClient.auth.getSession();
 
@@ -240,7 +286,7 @@
                 const user = data.session.user;
 
                 if (user.email && user.email_confirmed_at) {
-                    showVerified(user.email);
+                    showVerified(data.session);
                 }
             }
         }
@@ -291,7 +337,7 @@
                 session.user &&
                 session.user.email_confirmed_at
             ) {
-                showVerified(session.user.email);
+                showVerified(session);
             }
         });
 
