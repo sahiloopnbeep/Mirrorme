@@ -51,10 +51,18 @@ const serviceKey = isPreview
 );
 
         if (!authResponse.ok) {
-            return res.status(401).json({
-                error: "Unable to verify email identity"
-            });
-        }
+    const authError = await authResponse.text();
+
+    console.error(
+        "Bio Auth verification failed:",
+        authResponse.status,
+        authError
+    );
+
+    return res.status(401).json({
+        error: "Unable to verify email identity: " + authError
+    });
+}
 
         const authUser = await authResponse.json();
 
