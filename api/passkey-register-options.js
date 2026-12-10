@@ -116,14 +116,39 @@ const serviceKey = isPreview
 
         const existingPasskeys = await passkeysResponse.json();
 
+       const requestOrigin = req.headers.origin || "";
+const requestHost = String(req.headers.host || "")
+    .toLowerCase()
+    .split(":")[0];
+
+let originUrl;
+
+try {
+    originUrl = new URL(requestOrigin);
+} catch {
+    return res.status(403).json({
+        error: "Invalid registration origin"
+    });
+}
+
+if (
+    originUrl.protocol !== "https:" ||
+    originUrl.hostname.toLowerCase() !== requestHost
+) {
+    return res.status(403).json({
+        error: "Registration origin could not be verified"
+    });
+}
+
+const rpID = originUrl.hostname;
         const { generateRegistrationOptions } =
             await import("@simplewebauthn/server");
 
         const options = await generateRegistrationOptions({
             rpName: "Dietologics",
-            rpID: "mirrorme-git-passkey-registration-prep-sahitya-s-projects.vercel.app",
+            rpID: rpID,
             userName: "member-" + memberId,
-            userDisplayName: "Mirror Me Member",
+            userDisplayName: "Dietologics Member",
             attestationType: "none",
             excludeCredentials: existingPasskeys.map(passkey => ({
                 id: passkey.credential_id,
