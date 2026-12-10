@@ -114,7 +114,7 @@ module.exports = async function handler(req, res) {
             await import("@simplewebauthn/server");
 
         const options = await generateRegistrationOptions({
-            rpName: "Mirror Me",
+            rpName: "Dietologics",
             rpID: "mirrorme-git-passkey-registration-prep-sahitya-s-projects.vercel.app",
             userName: "member-" + memberId,
             userDisplayName: "Mirror Me Member",
