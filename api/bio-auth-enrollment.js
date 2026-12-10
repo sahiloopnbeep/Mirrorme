@@ -101,7 +101,7 @@ const serviceKey = isPreview
             {
                 headers: {
                     apikey: serviceKey,
-                    Authorization: "Bearer " + serviceKey
+                    
                 }
             }
         );
@@ -140,7 +140,7 @@ const serviceKey = isPreview
                         method: "PATCH",
                         headers: {
                             apikey: serviceKey,
-                            Authorization: "Bearer " + serviceKey,
+                            
                             "Content-Type": "application/json",
                             Prefer: "return=minimal"
                         },
@@ -178,7 +178,7 @@ const serviceKey = isPreview
                 method: "POST",
                 headers: {
                     apikey: serviceKey,
-                    Authorization: "Bearer " + serviceKey,
+                
                     "Content-Type": "application/json",
                     Prefer: "return=minimal"
                 },
