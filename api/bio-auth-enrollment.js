@@ -90,9 +90,9 @@ const serviceKey = isPreview
         );
 
         existingUrl.searchParams.set(
-            "auth_user_id",
-            "eq." + userId
-        );
+    "email",
+    "eq." + email
+);
 
         existingUrl.searchParams.set("limit", "1");
 
@@ -126,9 +126,15 @@ if (!existingResponse.ok) {
         const existingRecords = await existingResponse.json();
 
         if (existingRecords.length > 0) {
-            const existing = existingRecords[0];
+    const existing = existingRecords[0];
 
-            if (existing.email.toLowerCase() !== email) {
+    if (existing.auth_user_id !== userId) {
+        return res.status(409).json({
+            error: "An enrollment already exists for this email but is linked to a different authentication identity."
+        });
+    }
+
+    if (existing.email.toLowerCase() !== email) {
                 return res.status(409).json({
                     error: "The verified email does not match the existing onboarding record"
                 });
