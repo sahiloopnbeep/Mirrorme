@@ -14,13 +14,13 @@ module.exports = async function handler(req, res) {
 
         const isPreview = process.env.VERCEL_ENV === "preview";
 
-const supabaseUrl = isPreview
-    ? process.env.SUPABASE_URL_PREVIEW
-    : process.env.SUPABASE_URL;
+        const supabaseUrl = isPreview
+            ? process.env.SUPABASE_URL_PREVIEW
+            : process.env.SUPABASE_URL;
 
-const serviceKey = isPreview
-    ? process.env.SUPABASE_SERVICE_ROLE_KEY_PREVIEW
-    : process.env.SUPABASESERVICEROLEKEY;
+        const serviceKey = isPreview
+            ? process.env.SUPABASE_SERVICE_ROLE_KEY_PREVIEW
+            : process.env.SUPABASESERVICEROLEKEY;
 
         if (!supabaseUrl || !serviceKey) {
             return res.status(500).json({
@@ -109,14 +109,38 @@ const serviceKey = isPreview
         const { verifyRegistrationResponse } =
             await import("@simplewebauthn/server");
 
+        const requestOrigin = req.headers.origin || "";
+        const requestHost = String(req.headers.host || "")
+            .toLowerCase()
+            .split(":")[0];
+
+        let originUrl;
+
+        try {
+            originUrl = new URL(requestOrigin);
+        } catch {
+            return res.status(403).json({
+                error: "Invalid registration origin"
+            });
+        }
+
+        if (
+            originUrl.protocol !== "https:" ||
+            originUrl.hostname.toLowerCase() !== requestHost
+        ) {
+            return res.status(403).json({
+                error: "Registration origin could not be verified"
+            });
+        }
+
         let verification;
 
         try {
             verification = await verifyRegistrationResponse({
                 response: credentialResponse,
                 expectedChallenge: savedChallenge.challenge,
-                expectedOrigin: "https://mirrorme-git-passkey-registration-prep-sahitya-s-projects.vercel.app",
-expectedRPID: "mirrorme-git-passkey-registration-prep-sahitya-s-projects.vercel.app",
+                expectedOrigin: originUrl.origin,
+                expectedRPID: originUrl.hostname,
                 requireUserVerification: true
             });
         } catch (error) {
