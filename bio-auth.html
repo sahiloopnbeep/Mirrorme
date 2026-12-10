@@ -8,142 +8,176 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
     <style>
-        * {
-            box-sizing: border-box;
-        }
+      
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
+    * {
+        box-sizing: border-box;
+    }
+
+    body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: #1A1C1E;
+        font-family: 'Inter', sans-serif;
+        color: #FFFFFF;
+    }
+
+    .auth-card {
+        width: 100%;
+        max-width: 440px;
+        padding: 42px 34px;
+        background: #25282B;
+        border: 1px solid #45494D;
+        border-radius: 18px;
+        box-shadow: 0 12px 35px rgba(0, 0, 0, 0.25);
+    }
+
+    .brand {
+        margin-bottom: 32px;
+        color: #FF5B00;
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 3px;
+        text-align: center;
+    }
+
+    h1 {
+        margin: 0 0 12px;
+        font-size: 27px;
+        font-weight: 600;
+        text-align: center;
+    }
+
+    .intro {
+        margin: 0 0 30px;
+        color: #C0C3C5;
+        font-size: 14px;
+        line-height: 1.7;
+        text-align: center;
+    }
+
+    label {
+        display: block;
+        margin-bottom: 9px;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    input {
+        width: 100%;
+        height: 48px;
+        padding: 0 14px;
+        border: 1px solid #45494D;
+        border-radius: 8px;
+        outline: none;
+        background: #1A1C1E;
+        color: #FFFFFF;
+        font-family: 'Inter', sans-serif;
+        font-size: 15px;
+    }
+
+    input::placeholder {
+        color: #858B90;
+    }
+
+    input:focus {
+        border-color: #FF5B00;
+        box-shadow: 0 0 0 3px rgba(255, 91, 0, 0.15);
+    }
+
+    button {
+        width: 100%;
+        min-height: 48px;
+        margin-top: 20px;
+        border: none;
+        border-radius: 8px;
+        background: #FF5B00;
+        color: #FFFFFF;
+        font-family: 'Inter', sans-serif;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.2s ease;
+    }
+
+    button:hover {
+        background: #E65000;
+    }
+
+    button:disabled {
+        cursor: not-allowed;
+        opacity: 0.6;
+    }
+
+    #retryEnrollmentButton {
+        display: none;
+    }
+
+    #status {
+        display: none;
+        margin-top: 20px;
+        padding: 13px;
+        border: 1px solid #45494D;
+        border-radius: 8px;
+        background: #303438;
+        color: #C0C3C5;
+        font-size: 13px;
+        line-height: 1.6;
+        text-align: center;
+        overflow-wrap: anywhere;
+    }
+
+    #verifiedPanel {
+        display: none;
+        text-align: center;
+    }
+
+    .verified-mark {
+        margin-bottom: 18px;
+        color: #70D6A5;
+        font-size: 36px;
+    }
+
+    .next-step {
+        margin-top: 22px;
+        padding: 15px;
+        border: 1px solid #45494D;
+        border-radius: 9px;
+        background: #303438;
+        color: #C0C3C5;
+        font-size: 13px;
+        line-height: 1.7;
+    }
+
+    .next-step strong {
+        color: #FF5B00;
+    }
+
+    .footer {
+        margin-top: 30px;
+        color: #A0A4A7;
+        font-size: 11px;
+        text-align: center;
+        letter-spacing: 1px;
+    }
+
+    @media (max-width: 480px) {
         body {
-            margin: 0;
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 24px;
-            background: #f5f3f8;
-            font-family: Arial, sans-serif;
-            color: #292432;
+            padding: 16px;
         }
 
         .auth-card {
-            width: 100%;
-            max-width: 440px;
-            padding: 42px 34px;
-            background: #ffffff;
-            border: 1px solid #e9e2ef;
-            border-radius: 18px;
-            box-shadow: 0 12px 35px rgba(48, 31, 64, 0.08);
+            padding: 34px 24px;
         }
+    }
+</style>
 
-        .brand {
-            margin-bottom: 32px;
-            color: #8250a6;
-            font-size: 13px;
-            font-weight: 700;
-            letter-spacing: 2px;
-            text-align: center;
-            text-transform: uppercase;
-        }
-
-        h1 {
-            margin: 0 0 12px;
-            font-size: 27px;
-            font-weight: 600;
-            text-align: center;
-        }
-
-        .intro {
-            margin: 0 0 30px;
-            color: #77717f;
-            font-size: 14px;
-            line-height: 1.7;
-            text-align: center;
-        }
-
-        label {
-            display: block;
-            margin-bottom: 9px;
-            font-size: 13px;
-            font-weight: 600;
-        }
-
-        input {
-            width: 100%;
-            height: 48px;
-            padding: 0 14px;
-            border: 1px solid #dcd4e4;
-            border-radius: 8px;
-            outline: none;
-            font-size: 15px;
-        }
-
-        input:focus {
-            border-color: #9363b5;
-            box-shadow: 0 0 0 3px rgba(147, 99, 181, 0.12);
-        }
-
-        button {
-            width: 100%;
-            min-height: 48px;
-            margin-top: 20px;
-            border: none;
-            border-radius: 8px;
-            background: #8250a6;
-            color: white;
-            font-size: 14px;
-            font-weight: 600;
-            cursor: pointer;
-        }
-
-        button:disabled {
-            cursor: not-allowed;
-            opacity: 0.6;
-        }
-
-        #retryEnrollmentButton {
-            display: none;
-        }
-
-        #status {
-            display: none;
-            margin-top: 20px;
-            padding: 13px;
-            border-radius: 8px;
-            background: #f3eff7;
-            color: #5d4770;
-            font-size: 13px;
-            line-height: 1.6;
-            text-align: center;
-            overflow-wrap: anywhere;
-        }
-
-        #verifiedPanel {
-            display: none;
-            text-align: center;
-        }
-
-        .verified-mark {
-            margin-bottom: 18px;
-            color: #25856b;
-            font-size: 36px;
-        }
-
-        .next-step {
-            margin-top: 22px;
-            padding: 15px;
-            border: 1px solid #e7deed;
-            border-radius: 9px;
-            background: #faf8fc;
-            color: #62596b;
-            font-size: 13px;
-            line-height: 1.7;
-        }
-
-        .footer {
-            margin-top: 30px;
-            color: #99929f;
-            font-size: 11px;
-            text-align: center;
-        }
     </style>
 </head>
 
