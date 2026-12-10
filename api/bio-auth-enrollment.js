@@ -106,11 +106,22 @@ const serviceKey = isPreview
             }
         );
 
-        if (!existingResponse.ok) {
-            return res.status(500).json({
-                error: "Unable to check onboarding record"
-            });
-        }
+        
+if (!existingResponse.ok) {
+    const lookupError = await existingResponse.text();
+
+    console.error(
+        "Bio enrollment lookup failed:",
+        existingResponse.status,
+        lookupError
+    );
+
+    return res.status(500).json({
+        error: "Unable to check onboarding record",
+        details: lookupError
+    });
+}
+
 
         const existingRecords = await existingResponse.json();
 
