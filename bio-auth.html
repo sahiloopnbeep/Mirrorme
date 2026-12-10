@@ -7,7 +7,7 @@
     <title>Bio Authenticate | Dietologics</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-    <style>
+  
       
 <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
@@ -120,7 +120,9 @@
     #retryEnrollmentButton {
         display: none;
     }
-
+#registerPasskeyButton {
+    display: none;
+}
     #status {
         display: none;
         margin-top: 20px;
@@ -178,7 +180,7 @@
             padding: 34px 24px;
         }
     }
-</style>
+
 
     </style>
 </head>
@@ -234,6 +236,12 @@
                 Biometric passkey registration will establish
                 your personal authentication credential.
             </div>
+            <button
+    type="button"
+    id="registerPasskeyButton"
+>
+    Register Face ID / Fingerprint
+</button>
 
             <button
                 type="button"
@@ -293,6 +301,8 @@
 
         const retryEnrollmentButton =
             document.getElementById("retryEnrollmentButton");
+        const registerPasskeyButton =
+    document.getElementById("registerPasskeyButton");
 
 
         let enrollmentSaved = false;
@@ -386,11 +396,12 @@
 
                 enrollmentSaved = true;
 
-                retryEnrollmentButton.style.display = "none";
+retryEnrollmentButton.style.display = "none";
+registerPasskeyButton.style.display = "block";
 
-                showStatus(
-                    "Your email identity and onboarding record have been saved successfully."
-                );
+showStatus(
+    "Your email identity and onboarding record have been saved successfully. You can now register your biometric passkey."
+);
 
             } catch (error) {
 
@@ -571,7 +582,88 @@
             }
         );
 
+registerPasskeyButton.addEventListener(
+    "click",
+    async function() {
 
+        if (
+            !currentVerifiedSession ||
+            !currentVerifiedSession.access_token
+        ) {
+            showStatus(
+                "Your verified session is unavailable. Please authenticate again."
+            );
+            return;
+        }
+
+        registerPasskeyButton.disabled = true;
+
+        registerPasskeyButton.textContent =
+            "Preparing biometric registration...";
+
+        try {
+
+            const response = await fetch(
+                "/api/bio-auth-passkey-handoff",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization":
+                            "Bearer " +
+                            currentVerifiedSession.access_token
+                    },
+                    body: JSON.stringify({})
+                }
+            );
+
+            const responseText = await response.text();
+
+            let result;
+
+            try {
+                result = JSON.parse(responseText);
+            } catch {
+                throw new Error(
+                    "Invalid response from server. HTTP " +
+                    response.status
+                );
+            }
+
+            if (
+                !response.ok ||
+                !result.success ||
+                typeof result.registration_path !== "string" ||
+                !result.registration_path.startsWith(
+                    "/passkey-register.html?token="
+                )
+            ) {
+                throw new Error(
+                    result.error ||
+                    "Unable to prepare biometric registration."
+                );
+            }
+
+            window.location.assign(
+                result.registration_path
+            );
+
+        } catch (error) {
+
+            showStatus(
+                "Unable to start biometric registration: " +
+                error.message
+            );
+
+            registerPasskeyButton.disabled = false;
+
+            registerPasskeyButton.textContent =
+                "Register Face ID / Fingerprint";
+
+        }
+
+    }
+);
         supabaseClient.auth.onAuthStateChange(
             function(event, session) {
 
