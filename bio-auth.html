@@ -123,6 +123,11 @@
 #registerPasskeyButton {
     display: none;
 }
+        #passkeySignInPanel {
+        margin-top: 28px;
+        padding-top: 22px;
+        border-top: 1px solid #45494D;
+    }
     #status {
         display: none;
         margin-top: 20px;
@@ -251,7 +256,35 @@
             </button>
 
         </section>
+        <section id="passkeySignInPanel">
 
+            <div class="next-step">
+                <strong>Already registered?</strong><br>
+                Sign in securely using your registered email
+                and biometric passkey.
+            </div>
+
+            <form id="passkeySignInForm">
+
+                <label for="passkeySignInEmail">
+                    Registered Email Address
+                </label>
+
+                <input
+                    type="email"
+                    id="passkeySignInEmail"
+                    placeholder="Enter your registered email"
+                    autocomplete="username webauthn"
+                    required
+                >
+
+                <button type="submit" id="passkeySignInButton">
+                    Sign In with Face ID / Fingerprint
+                </button>
+
+            </form>
+
+        </section>
         <div id="status" role="status" aria-live="polite"></div>
 
         <div class="footer">
@@ -308,6 +341,247 @@
         let enrollmentSaved = false;
         let enrollmentInProgress = false;
         let currentVerifiedSession = null;
+                const passkeySignInForm =
+            document.getElementById("passkeySignInForm");
+
+        const passkeySignInEmail =
+            document.getElementById("passkeySignInEmail");
+
+        const passkeySignInButton =
+            document.getElementById("passkeySignInButton");
+
+
+        function base64urlToBuffer(value) {
+            const base64 = value
+                .replace(/-/g, "+")
+                .replace(/_/g, "/");
+
+            const padded = base64.padEnd(
+                Math.ceil(base64.length / 4) * 4,
+                "="
+            );
+
+            const binary = atob(padded);
+
+            const bytes = new Uint8Array(binary.length);
+
+            for (let i = 0; i < binary.length; i++) {
+                bytes[i] = binary.charCodeAt(i);
+            }
+
+            return bytes.buffer;
+        }
+
+
+        function bufferToBase64url(buffer) {
+            const bytes = new Uint8Array(buffer);
+
+            let binary = "";
+
+            for (let i = 0; i < bytes.length; i++) {
+                binary += String.fromCharCode(bytes[i]);
+            }
+
+            return btoa(binary)
+                .replace(/\+/g, "-")
+                .replace(/\//g, "_")
+                .replace(/=+$/g, "");
+        }
+
+
+        passkeySignInForm.addEventListener(
+            "submit",
+            async function(event) {
+
+                event.preventDefault();
+
+                const email = passkeySignInEmail.value
+                    .trim()
+                    .toLowerCase();
+
+                if (!email) {
+                    showStatus(
+                        "Please enter your registered email address."
+                    );
+                    return;
+                }
+
+                if (
+                    !window.PublicKeyCredential ||
+                    !navigator.credentials
+                ) {
+                    showStatus(
+                        "This browser does not support passkey authentication."
+                    );
+                    return;
+                }
+
+                passkeySignInButton.disabled = true;
+
+                passkeySignInButton.textContent =
+                    "Preparing secure sign-in...";
+
+                statusBox.style.display = "none";
+
+                try {
+
+                    const optionsResponse = await fetch(
+                        "/api/passkey-auth-options",
+                        {
+                            method: "POST",
+                            credentials: "same-origin",
+                            headers: {
+                                "Content-Type": "application/json"
+                            },
+                            body: JSON.stringify({
+                                email: email
+                            })
+                        }
+                    );
+
+                    const optionsResult =
+                        await optionsResponse.json();
+
+                    if (
+                        !optionsResponse.ok ||
+                        !optionsResult.success ||
+                        !optionsResult.options ||
+                        !optionsResult.challenge_token
+                    ) {
+                        throw new Error(
+                            optionsResult.error ||
+                            "Unable to prepare passkey sign-in."
+                        );
+                    }
+
+                    const publicKeyOptions =
+                        optionsResult.options;
+
+                    publicKeyOptions.challenge =
+                        base64urlToBuffer(
+                            publicKeyOptions.challenge
+                        );
+
+                    publicKeyOptions.allowCredentials =
+                        publicKeyOptions.allowCredentials.map(
+                            credential => ({
+                                ...credential,
+                                id: base64urlToBuffer(
+                                    credential.id
+                                )
+                            })
+                        );
+
+                    passkeySignInButton.textContent =
+                        "Verify with your device...";
+
+                    showStatus(
+                        "Please complete the biometric verification on your device."
+                    );
+
+                    const assertion =
+                        await navigator.credentials.get({
+                            publicKey: publicKeyOptions
+                        });
+
+                    if (!assertion) {
+                        throw new Error(
+                            "Your device did not return a passkey response."
+                        );
+                    }
+
+                    const credential = {
+                        id: assertion.id,
+                        rawId: bufferToBase64url(
+                            assertion.rawId
+                        ),
+                        type: assertion.type,
+                        response: {
+                            authenticatorData:
+                                bufferToBase64url(
+                                    assertion.response.authenticatorData
+                                ),
+                            clientDataJSON:
+                                bufferToBase64url(
+                                    assertion.response.clientDataJSON
+                                ),
+                            signature:
+                                bufferToBase64url(
+                                    assertion.response.signature
+                                ),
+                            userHandle:
+                                assertion.response.userHandle
+                                    ? bufferToBase64url(
+                                        assertion.response.userHandle
+                                    )
+                                    : null
+                        },
+                        clientExtensionResults:
+                            assertion.getClientExtensionResults(),
+                        authenticatorAttachment:
+                            assertion.authenticatorAttachment
+                    };
+
+                    passkeySignInButton.textContent =
+                        "Verifying your identity...";
+
+                    const verifyResponse = await fetch(
+                        "/api/passkey-auth-verify",
+                        {
+                            method: "POST",
+                            credentials: "same-origin",
+                            headers: {
+                                "Content-Type": "application/json"
+                            },
+                            body: JSON.stringify({
+                                challenge_token:
+                                    optionsResult.challenge_token,
+                                credential: credential
+                            })
+                        }
+                    );
+
+                    const verifyResult =
+                        await verifyResponse.json();
+
+                    if (
+                        !verifyResponse.ok ||
+                        !verifyResult.success
+                    ) {
+                        throw new Error(
+                            verifyResult.error ||
+                            "Passkey authentication could not be completed."
+                        );
+                    }
+
+                    showStatus(
+                        "Passkey authentication successful. Your Dietologics member session is now active."
+                    );
+
+                    passkeySignInButton.textContent =
+                        "Authentication Successful";
+
+                } catch (error) {
+
+                    if (error.name === "NotAllowedError") {
+                        showStatus(
+                            "Passkey sign-in was cancelled or no matching passkey was available on this device. Please try again."
+                        );
+                    } else {
+                        showStatus(
+                            "Unable to sign in: " + error.message
+                        );
+                    }
+
+                    passkeySignInButton.disabled = false;
+
+                    passkeySignInButton.textContent =
+                        "Sign In with Face ID / Fingerprint";
+
+                }
+
+            }
+        );
 
 
         function showStatus(message) {
