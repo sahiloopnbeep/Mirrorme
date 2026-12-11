@@ -22,7 +22,9 @@ module.exports = async function handler(req, res) {
             ? process.env.SUPABASE_SERVICE_ROLE_KEY_PREVIEW
             : process.env.SUPABASESERVICEROLEKEY;
 
-        const sessionSecret = process.env.M_SESSION_SECRET;
+        const sessionSecret = isPreview
+    ? process.env.M_SESSION_TICKET_PREVIEW
+    : process.env.M_SESSION_SECRET;
 
         if (!supabaseUrl || !serviceKey || !sessionSecret) {
             return res.status(500).json({
