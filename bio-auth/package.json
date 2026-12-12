@@ -1,0 +1,10 @@
+
+{
+  "name": "mirror-me-portal",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "@simplewebauthn/server": "^13.2.2",
+    "@simplewebauthn/browser": "^13.2.2"
+  }
+}
