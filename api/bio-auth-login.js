@@ -54,9 +54,9 @@ module.exports = async function handler(req, res) {
     }
 
     try {
-        const supabaseUrl = process.env.SUPABASE_URL;
-        const serviceKey = process.env.SUPABASESERVICEROLEKEY;
-        const sessionSecret = process.env.M_SESSION_SECRET;
+       const supabaseUrl = process.env.SUPABASE_URL_PREVIEW;
+const serviceKey = process.env.SUPABASESERVICEROLEKEY_PREVIEW;
+const sessionSecret = process.env.M_SESSION_SECRET_PREVIEW;
 
         if (!supabaseUrl || !serviceKey || !sessionSecret) {
             return res.status(500).json({
