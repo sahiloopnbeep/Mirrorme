@@ -4274,6 +4274,7 @@ function showBodyBalance() {
     activeMetric = null;
 }
 
+
 function showJourneySection(section) {
     const detail = document.getElementById('journeyDetail');
 
@@ -4284,11 +4285,177 @@ function showJourneySection(section) {
         return;
     }
 
+    if (section === 'movement') {
+        detail.innerHTML = `
+            <div style="max-width:720px;margin:20px auto;padding:22px;background:#fff;border-radius:16px;box-shadow:0 4px 20px rgba(0,0,0,0.06);">
+                <h2 style="margin-top:0;">Posture Assessment</h2>
+                <p>Capture three images to begin your posture assessment.</p>
+
+                <p style="font-size:13px;color:#666;">
+                    Your camera will start only when you press the button.
+                    Images are currently held in this browser session and are
+                    not uploaded or saved.
+                </p>
+
+                <video id="postureCameraPreview"
+                    autoplay playsinline muted
+                    style="display:none;width:100%;max-height:420px;object-fit:contain;background:#111;border-radius:12px;">
+                </video>
+
+                <canvas id="postureCaptureCanvas" style="display:none;"></canvas>
+
+                <div style="display:flex;gap:10px;flex-wrap:wrap;margin:16px 0;">
+                    <button type="button" id="postureStartCamera"
+                        style="padding:12px 18px;border:0;border-radius:8px;background:#187f70;color:white;cursor:pointer;">
+                        Start Camera
+                    </button>
+
+                    <button type="button" id="postureCaptureImage"
+                        disabled
+                        style="padding:12px 18px;border:0;border-radius:8px;background:#444;color:white;cursor:pointer;opacity:0.5;">
+                        Capture Image
+                    </button>
+
+                    <button type="button" id="postureStopCamera"
+                        style="padding:12px 18px;border:1px solid #bbb;border-radius:8px;background:white;cursor:pointer;">
+                        Stop Camera
+                    </button>
+                </div>
+
+                <p id="postureCameraStatus" role="status"
+                    style="font-size:14px;color:#555;">
+                    Press Start Camera when you are ready.
+                </p>
+
+                <div id="postureCapturedPreview"
+                    style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:18px;">
+                </div>
+
+                <p id="postureCaptureCount" style="font-weight:600;">
+                    Images captured: 0 of 3
+                </p>
+            </div>
+        `;
+
+        detail.hidden = false;
+
+        window.postureCapturedImages = [];
+
+        const video = document.getElementById('postureCameraPreview');
+        const startButton = document.getElementById('postureStartCamera');
+        const captureButton = document.getElementById('postureCaptureImage');
+        const stopButton = document.getElementById('postureStopCamera');
+        const status = document.getElementById('postureCameraStatus');
+
+        async function startPostureCamera() {
+            try {
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    throw new Error('Camera access is not supported by this browser or connection.');
+                }
+
+                window.postureCameraStream =
+                    await navigator.mediaDevices.getUserMedia({
+                        video: {
+                            facingMode: 'user',
+                            width: { ideal: 1280 },
+                            height: { ideal: 720 }
+                        },
+                        audio: false
+                    });
+
+                video.srcObject = window.postureCameraStream;
+                video.style.display = 'block';
+
+                await video.play();
+
+                captureButton.disabled = false;
+                captureButton.style.opacity = '1';
+                status.textContent = 'Camera is ready. Position yourself and capture an image.';
+            } catch (error) {
+                status.textContent = 'Camera could not start: ' + error.message;
+            }
+        }
+
+        function capturePostureImage() {
+            if (!video.videoWidth || !video.videoHeight) {
+                status.textContent = 'Please wait until the camera image is ready.';
+                return;
+            }
+
+            if (window.postureCapturedImages.length >= 3) {
+                status.textContent = 'All three images have been captured.';
+                return;
+            }
+
+            const canvas = document.getElementById('postureCaptureCanvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+
+            const context = canvas.getContext('2d');
+            context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+            const imageData = canvas.toDataURL('image/jpeg', 0.85);
+            window.postureCapturedImages.push(imageData);
+
+            const number = window.postureCapturedImages.length;
+            const preview = document.getElementById('postureCapturedPreview');
+
+            const imageCard = document.createElement('div');
+            imageCard.style.cssText = 'border:1px solid #ddd;border-radius:10px;padding:8px;';
+
+            const image = document.createElement('img');
+            image.src = imageData;
+            image.alt = 'Posture capture ' + number;
+            image.style.cssText = 'width:100%;border-radius:8px;display:block;';
+
+            const caption = document.createElement('p');
+            caption.textContent = 'Capture ' + number;
+            caption.style.cssText = 'font-size:13px;text-align:center;margin:8px 0 2px;';
+
+            imageCard.appendChild(image);
+            imageCard.appendChild(caption);
+            preview.appendChild(imageCard);
+
+            document.getElementById('postureCaptureCount').textContent =
+                'Images captured: ' + number + ' of 3';
+
+            if (number === 3) {
+                captureButton.disabled = true;
+                captureButton.style.opacity = '0.5';
+                status.textContent = 'Three images captured successfully. Stop the camera when finished.';
+
+                if (window.postureCameraStream) {
+                    window.postureCameraStream.getTracks().forEach(track => track.stop());
+                    window.postureCameraStream = null;
+                }
+
+                video.style.display = 'none';
+            } else {
+                status.textContent = 'Image ' + number + ' captured. Adjust your position and capture the next image.';
+            }
+        }
+
+        function stopPostureCamera() {
+            if (window.postureCameraStream) {
+                window.postureCameraStream.getTracks().forEach(track => track.stop());
+                window.postureCameraStream = null;
+            }
+
+            video.srcObject = null;
+            video.style.display = 'none';
+            captureButton.disabled = true;
+            captureButton.style.opacity = '0.5';
+            status.textContent = 'Camera stopped.';
+        }
+
+        startButton.addEventListener('click', startPostureCamera);
+        captureButton.addEventListener('click', capturePostureImage);
+        stopButton.addEventListener('click', stopPostureCamera);
+
+        return;
+    }
+
     const content = {
-        movement: {
-            title: 'Movement',
-            description: 'Build movement into your everyday life.'
-        },
         mind: {
             title: 'Mind',
             description: 'Make space for your mental wellbeing.'
