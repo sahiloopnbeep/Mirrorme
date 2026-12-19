@@ -81,6 +81,53 @@ module.exports = async function handler(req, res) {
             });
         }
 
+        const email = String(payload.email)
+            .trim()
+            .toLowerCase();
+
+        if (!email) {
+            return res.status(401).json({
+                error: 'Invalid session email'
+            });
+        }
+
+        const supabaseUrl = process.env.SUPABASE_URL;
+        const serviceRoleKey = process.env.SUPABASESERVICEROLEKEY;
+
+        if (!supabaseUrl || !serviceRoleKey) {
+            return res.status(500).json({
+                error: 'Server configuration error'
+            });
+        }
+
+        const memberUrl =
+            supabaseUrl +
+            '/rest/v1/member_calculations?select=id&email=eq.' +
+            encodeURIComponent(email) +
+            '&limit=1';
+
+        const memberResponse = await fetch(memberUrl, {
+            method: 'GET',
+            headers: {
+                apikey: serviceRoleKey,
+                Authorization: 'Bearer ' + serviceRoleKey
+            }
+        });
+
+        if (!memberResponse.ok) {
+            return res.status(500).json({
+                error: 'Unable to verify member'
+            });
+        }
+
+        const members = await memberResponse.json();
+
+        if (!Array.isArray(members) || members.length === 0) {
+            return res.status(401).json({
+                error: 'Member account not found'
+            });
+        }
+
         const message = req.body && req.body.message;
 
         if (
@@ -115,17 +162,7 @@ module.exports = async function handler(req, res) {
             }
         );
 
-        const responseText = await workerResponse.text();
-
-        let result;
-
-        try {
-            result = JSON.parse(responseText);
-        } catch {
-            return res.status(502).json({
-                error: 'Caspian returned an invalid response'
-            });
-        }
+        const result = await workerResponse.json();
 
         if (!workerResponse.ok) {
             return res.status(502).json({
@@ -133,7 +170,19 @@ module.exports = async function handler(req, res) {
             });
         }
 
-        return res.status(200).json(result);
+        if (
+            !result ||
+            typeof result.reply !== 'string' ||
+            !result.reply.trim()
+        ) {
+            return res.status(502).json({
+                error: 'Caspian returned an invalid response'
+            });
+        }
+
+        return res.status(200).json({
+            reply: result.reply.trim()
+        });
 
     } catch (error) {
         console.error('Caspian API error:', error.message);
