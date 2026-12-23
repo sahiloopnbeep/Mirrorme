@@ -5942,3 +5942,192 @@ document.getElementById('insightsClose')
     });
 })();
 </script>
+
+
+    
+<style>
+#caspianLauncher {
+    position: fixed;
+    right: 22px;
+    bottom: 22px;
+    z-index: 9998;
+    border: 0;
+    border-radius: 999px;
+    padding: 14px 20px;
+    background: #44215D;
+    color: #fff;
+    font: 600 14px Inter, sans-serif;
+    box-shadow: 0 8px 24px rgba(40,20,60,.22);
+    cursor: pointer;
+}
+#caspianPanel {
+    position: fixed;
+    right: 22px;
+    bottom: 84px;
+    z-index: 9999;
+    width: min(380px,calc(100vw - 28px));
+    height: min(540px,calc(100vh - 120px));
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid #E5DDEC;
+    border-radius: 16px;
+    box-shadow: 0 14px 42px rgba(35,20,48,.2);
+    font-family: Inter,sans-serif;
+}
+#caspianPanel.caspian-open { display:flex; }
+.caspian-head {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:16px 18px;
+    background:#44215D;
+    color:#fff;
+}
+.caspian-head strong { display:block;font-size:15px; }
+.caspian-head span { display:block;margin-top:4px;font-size:11px;opacity:.82; }
+#caspianClose {
+    border:0;background:transparent;color:#fff;
+    font-size:23px;cursor:pointer;
+}
+#caspianMessages {
+    flex:1;overflow-y:auto;padding:16px;background:#FBFAFC;
+}
+.caspian-message {
+    max-width:88%;margin:0 0 12px;padding:11px 13px;
+    border-radius:12px;font-size:13px;line-height:1.55;
+    white-space:pre-wrap;overflow-wrap:anywhere;
+}
+.caspian-message.assistant {
+    margin-right:auto;background:#F0EAF5;color:#352344;
+}
+.caspian-message.user {
+    margin-left:auto;background:#E2F4F0;color:#164E46;
+}
+#caspianStatus {
+    min-height:18px;padding:0 14px 7px;
+    color:#718391;background:#fff;font-size:11px;
+}
+#caspianForm {
+    display:flex;gap:8px;padding:12px;
+    border-top:1px solid #E9E2ED;background:#fff;
+}
+#caspianInput {
+    flex:1;min-width:0;border:1px solid #DCCFE5;
+    border-radius:9px;padding:11px 12px;
+    color:#243447;font:13px Inter,sans-serif;
+}
+#caspianSend {
+    border:0;border-radius:9px;padding:0 15px;
+    background:#18A999;color:#fff;font-weight:700;cursor:pointer;
+}
+#caspianSend:disabled { opacity:.55;cursor:wait; }
+@media(max-width:480px) {
+    #caspianLauncher { right:14px;bottom:14px; }
+    #caspianPanel { right:14px;bottom:72px; }
+}
+</style>
+
+<section id="caspianPanel" aria-label="Chat with Caspian" aria-hidden="true">
+    <div class="caspian-head">
+        <div>
+            <strong>Caspian</strong>
+            <span>Your Dietologics support companion</span>
+        </div>
+        <button type="button" id="caspianClose" aria-label="Close Caspian">×</button>
+    </div>
+    <div id="caspianMessages" role="log" aria-live="polite">
+        <div class="caspian-message assistant">Hello. I'm Caspian. How can I support your Body Balance journey today?</div>
+    </div>
+    <div id="caspianStatus" aria-live="polite"></div>
+    <form id="caspianForm">
+        <input id="caspianInput" type="text" maxlength="2000"
+            placeholder="Write a message…" autocomplete="off"
+            aria-label="Message Caspian" required>
+        <button id="caspianSend" type="submit">Send</button>
+    </form>
+</section>
+
+<button type="button" id="caspianLauncher"
+    aria-controls="caspianPanel" aria-expanded="false">
+    Talk to Caspian
+</button>
+
+<script>
+(function () {
+    const launcher = document.getElementById('caspianLauncher');
+    const panel = document.getElementById('caspianPanel');
+    const closeButton = document.getElementById('caspianClose');
+    const form = document.getElementById('caspianForm');
+    const input = document.getElementById('caspianInput');
+    const sendButton = document.getElementById('caspianSend');
+    const messages = document.getElementById('caspianMessages');
+    const status = document.getElementById('caspianStatus');
+
+    function setOpen(open) {
+        panel.classList.toggle('caspian-open', open);
+        panel.setAttribute('aria-hidden', String(!open));
+        launcher.setAttribute('aria-expanded', String(open));
+        if (open) input.focus();
+    }
+
+    function addMessage(text, role) {
+        const item = document.createElement('div');
+        item.className = 'caspian-message ' + role;
+        item.textContent = text;
+        messages.appendChild(item);
+        messages.scrollTop = messages.scrollHeight;
+    }
+
+    launcher.addEventListener('click', function () {
+        setOpen(!panel.classList.contains('caspian-open'));
+    });
+
+    closeButton.addEventListener('click', function () {
+        setOpen(false);
+    });
+
+    form.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        const message = input.value.trim();
+        if (!message || sendButton.disabled) return;
+
+        addMessage(message, 'user');
+        input.value = '';
+        sendButton.disabled = true;
+        status.textContent = 'Caspian is responding…';
+
+        try {
+            const response = await fetch('/api/caspian-chat', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({message: message})
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                if (response.status === 401) {
+                    throw new Error('Your portal session could not be verified. Please sign in again.');
+                }
+                throw new Error(result.error || 'Caspian is temporarily unavailable.');
+            }
+
+            if (typeof result.reply !== 'string' || !result.reply.trim()) {
+                throw new Error('Caspian returned an empty response.');
+            }
+
+            addMessage(result.reply.trim(), 'assistant');
+            status.textContent = '';
+        } catch (error) {
+            status.textContent = error.message || 'Unable to connect to Caspian.';
+        } finally {
+            sendButton.disabled = false;
+            input.focus();
+        }
+    });
+})();
+</script>
+
