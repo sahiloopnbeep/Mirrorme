@@ -465,13 +465,29 @@ module.exports = async function handler(req, res) {
             }
         );
 
-        const result = await workerResponse.json();
+        const workerText = await workerResponse.text();
 
-        if (!workerResponse.ok) {
-            return jsonResponse(res, 502, {
-                error: 'Unable to reach Caspian'
-            });
-        }
+let result;
+
+try {
+    result = JSON.parse(workerText);
+} catch {
+    result = { error: workerText };
+}
+
+if (!workerResponse.ok) {
+    console.error(
+        'Caspian Worker error:',
+        workerResponse.status,
+        workerText
+    );
+
+    return jsonResponse(res, 502, {
+        error: 'Caspian Worker request failed',
+        worker_status: workerResponse.status,
+        worker_error: result.error || workerText
+    });
+}
 
         if (
             !result ||
