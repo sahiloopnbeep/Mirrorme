@@ -148,17 +148,19 @@ module.exports = async function handler(req, res) {
                 rows[0].action === 'granted';
         }
 
-        const consentKeys = [
-            'posture_camera',
-            'posture_data_storage',
-            'posture_video_recording'
-        ];
+                if (action !== 'playback') {
+            const consentKeys = [
+                'posture_camera',
+                'posture_data_storage',
+                'posture_video_recording'
+            ];
 
-        for (const key of consentKeys) {
-            if (!(await hasConsent(key))) {
-                return res.status(403).json({
-                    error: 'Active camera, posture-storage and video-recording consent are required.'
-                });
+            for (const key of consentKeys) {
+                if (!(await hasConsent(key))) {
+                    return res.status(403).json({
+                        error: 'Active camera, posture-storage and video-recording consent are required.'
+                    });
+                }
             }
         }
 
