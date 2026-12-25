@@ -6123,6 +6123,9 @@ document.getElementById('insightsClose')
     const voiceConsent = $('voiceConsent');
     const cameraConsent = $('cameraConsent');
     const storageConsent = $('storageConsent');
+    const recordingConsent = $('recordingConsent');
+const saveConsentButton = $('saveConsentButton');
+const consentStatus = $('consentStatus');
     const micButton = $('caspianMic');
     const stopVoiceButton = $('caspianStopVoice');
     const languageSelect = $('caspianLanguage');
@@ -6132,6 +6135,7 @@ document.getElementById('insightsClose')
     const postureStartButton = $('postureStart');
     const postureStopButton = $('postureStop');
 
+    let consentSaved = false;
     let recognition = null;
     let voiceActive = false;
     let postureStream = null;
@@ -6158,7 +6162,7 @@ document.getElementById('insightsClose')
         messages.scrollTop = messages.scrollHeight;
     }
 
-    async function saveConsent(featureKey, action) {
+       async function saveConsent(featureKey, action) {
         const response = await fetch('/api/member-consent', {
             method: 'POST',
             credentials: 'same-origin',
@@ -6177,6 +6181,54 @@ document.getElementById('insightsClose')
 
         return result;
     }
+
+    async function saveAllConsentChoices() {
+        const choices = [
+            ['caspian_voice', voiceConsent.checked],
+            ['posture_camera', cameraConsent.checked],
+            ['posture_data_storage', storageConsent.checked],
+            ['posture_video_recording', recordingConsent.checked]
+        ];
+
+        saveConsentButton.disabled = true;
+        consentSaved = false;
+        consentStatus.textContent = 'Saving your consent choices…';
+
+        try {
+            for (const [featureKey, granted] of choices) {
+                await saveConsent(
+                    featureKey,
+                    granted ? 'granted' : 'withdrawn'
+                );
+            }
+
+            consentSaved = true;
+            consentStatus.textContent =
+                'All four consent choices have been saved successfully.';
+
+        } catch (error) {
+            consentStatus.textContent =
+                'Consent could not be fully saved: ' + error.message;
+
+        } finally {
+            saveConsentButton.disabled = false;
+        }
+    }
+
+    saveConsentButton.addEventListener('click', saveAllConsentChoices);
+
+    [
+        voiceConsent,
+        cameraConsent,
+        storageConsent,
+        recordingConsent
+    ].forEach(checkbox => {
+        checkbox.addEventListener('change', () => {
+            consentSaved = false;
+            consentStatus.textContent =
+                'Your choices have changed. Save them before using the features.';
+        });
+    });
 
     launcher.addEventListener('click', () => {
         setOpen(!panel.classList.contains('caspian-open'));
