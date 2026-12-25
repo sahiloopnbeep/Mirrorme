@@ -130,39 +130,8 @@ module.exports = async function handler(req, res) {
             return res.status(400).json({ error: 'A valid session ID is required' });
         }
 
-        async function hasConsent(featureKey) {
-            const response = await fetch(
-                baseUrl +
-                '/rest/v1/member_consents?select=action&member_id=eq.' +
-                encodeURIComponent(memberId) +
-                '&feature_key=eq.' + encodeURIComponent(featureKey) +
-                '&order=created_at.desc&limit=1',
-                { headers }
-            );
-
-            if (!response.ok) return false;
-
-            const rows = await response.json();
-            return Array.isArray(rows) &&
-                rows.length === 1 &&
-                rows[0].action === 'granted';
-        }
-
-                if (action !== 'playback') {
-            const consentKeys = [
-                'posture_camera',
-                'posture_data_storage',
-                'posture_video_recording'
-            ];
-
-            for (const key of consentKeys) {
-                if (!(await hasConsent(key))) {
-                    return res.status(403).json({
-                        error: 'Active camera, posture-storage and video-recording consent are required.'
-                    });
-                }
-            }
-        }
+       
+                
 
         const sessionResponse = await fetch(
             baseUrl +
