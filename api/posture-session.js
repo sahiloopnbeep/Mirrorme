@@ -153,39 +153,10 @@ module.exports = async function handler(req, res) {
 
         const memberId = memberRows[0].id;
 
-        async function hasActiveConsent(featureKey) {
-            const response = await fetch(
-                baseUrl +
-                '/rest/v1/member_consents?select=action&member_id=eq.' +
-                encodeURIComponent(memberId) +
-                '&feature_key=eq.' +
-                encodeURIComponent(featureKey) +
-                '&order=created_at.desc&limit=1',
-                { headers }
-            );
-
-            if (!response.ok) return false;
-
-            const rows = await response.json();
-
-            return Array.isArray(rows) &&
-                rows.length === 1 &&
-                rows[0].action === 'granted';
-        }
-
-        async function requirePostureConsent() {
-            const cameraConsent = await hasActiveConsent('posture_camera');
-            const storageConsent = await hasActiveConsent('posture_data_storage');
-
-            return cameraConsent && storageConsent;
-        }
+  
 
         if (action === 'start') {
-            if (!(await requirePostureConsent())) {
-                return res.status(403).json({
-                    error: 'Active camera and posture-storage consent are required.'
-                });
-            }
+            
 
             const response = await fetch(
                 baseUrl + '/rest/v1/posture_sessions',
@@ -245,12 +216,7 @@ module.exports = async function handler(req, res) {
             encodeURIComponent(email);
 
         if (action === 'log') {
-            if (!(await requirePostureConsent())) {
-                return res.status(403).json({
-                    error: 'Active camera and posture-storage consent are required.'
-                });
-            }
-
+           
             const sessionCheck = await fetch(
                 sessionUrl + '&select=id,session_end&limit=1',
                 { headers }
