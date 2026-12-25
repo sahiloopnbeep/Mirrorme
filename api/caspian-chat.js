@@ -128,7 +128,22 @@ module.exports = async function handler(req, res) {
             });
         }
 
-        const message = req.body && req.body.message;
+               const message = req.body && req.body.message;
+        const supportedLanguages = [
+            'en-US',
+            'hi-IN',
+            'te-IN',
+            'ta-IN',
+            'kn-IN',
+            'ml-IN',
+            'ar-SA',
+            'sa-IN'
+        ];
+
+        const requestedLanguage = req.body && req.body.language;
+        const language = supportedLanguages.includes(requestedLanguage)
+            ? requestedLanguage
+            : 'en-US';
 
         if (
             typeof message !== 'string' ||
@@ -155,8 +170,9 @@ module.exports = async function handler(req, res) {
                     'Authorization':
                         'Bearer ' + process.env.CASPIAN_API_SECRET
                 },
-                body: JSON.stringify({
-                    message: message.trim()
+                                body: JSON.stringify({
+                    message: message.trim(),
+                    language
                 }),
                 signal: AbortSignal.timeout(30000)
             }
