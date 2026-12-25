@@ -6196,7 +6196,10 @@ document.getElementById('insightsClose')
                 method: 'POST',
                 credentials: 'same-origin',
                 headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({message})
+                body: JSON.stringify({
+    message,
+    language: languageSelect.value
+})
             });
 
             const result = await response.json();
@@ -6214,12 +6217,23 @@ document.getElementById('insightsClose')
             status.textContent = '';
 
             if (voiceActive && 'speechSynthesis' in window) {
-                window.speechSynthesis.cancel();
+    if (recognition) {
+        try { recognition.stop(); } catch (_) {}
+    }
 
-                const utterance = new SpeechSynthesisUtterance(reply);
-                utterance.lang = languageSelect.value;
-                window.speechSynthesis.speak(utterance);
-            }
+    window.speechSynthesis.cancel();
+
+    const utterance = new SpeechSynthesisUtterance(reply);
+    utterance.lang = languageSelect.value;
+
+    utterance.onend = () => {
+        if (voiceActive && recognition) {
+            try { recognition.start(); } catch (_) {}
+        }
+    };
+
+    window.speechSynthesis.speak(utterance);
+}
         } catch (error) {
             status.textContent = error.message || 'Unable to connect to Caspian.';
         } finally {
