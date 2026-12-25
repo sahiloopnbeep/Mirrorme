@@ -6194,6 +6194,149 @@ document.getElementById('insightsClose')
         bottom:70px;
     }
 }
+    .caspian-toolbar {
+    display:flex;
+    gap:7px;
+    align-items:center;
+    flex-wrap:wrap;
+}
+
+.caspian-toolbar button {
+    flex:1;
+    min-width:0;
+    font-size:11px;
+    padding:9px 7px;
+}
+
+.caspian-tools {
+    padding:8px 10px;
+}
+
+#caspianLanguage {
+    margin-top:7px;
+}
+
+#postureWorkspace {
+    position:fixed;
+    inset:3vh 3vw;
+    z-index:10001;
+    display:none;
+    flex-direction:column;
+    overflow-y:auto;
+    background:#fff;
+    border:1px solid #E5DDEC;
+    border-radius:16px;
+    padding:18px;
+    box-shadow:0 14px 42px rgba(35,20,48,.25);
+    font-family:Inter,sans-serif;
+}
+
+#postureWorkspace.posture-open {
+    display:flex;
+}
+
+.posture-workspace-header {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    color:#44215D;
+}
+
+.posture-workspace-header strong {
+    font-size:18px;
+}
+
+.posture-workspace-header p {
+    font-size:12px;
+}
+
+#closePostureStudio {
+    border:0;
+    background:transparent;
+    font-size:26px;
+    cursor:pointer;
+}
+
+.posture-instructions {
+    background:#F5F0F8;
+    padding:12px;
+    border-radius:10px;
+    margin:10px 0;
+    font-size:12px;
+    line-height:1.6;
+}
+
+#postureFrame {
+    position:relative;
+    width:100%;
+    max-width:620px;
+    margin:0 auto;
+    aspect-ratio:3/4;
+    max-height:65vh;
+    overflow:hidden;
+    background:#17131c;
+    border:2px solid #8BE2CB;
+    border-radius:12px;
+}
+
+#postureVideo {
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    max-height:none;
+    object-fit:contain;
+    margin:0;
+    transform:scaleX(-1);
+}
+
+.posture-guide-line {
+    position:absolute;
+    z-index:2;
+    pointer-events:none;
+    border-color:rgba(255,255,255,.8);
+    border-style:dashed;
+}
+
+.posture-centre {
+    left:50%;
+    top:5%;
+    height:90%;
+    border-left-width:1px;
+}
+
+.posture-shoulders {
+    top:29%;
+    left:12%;
+    width:76%;
+    border-top-width:1px;
+}
+
+.posture-hips {
+    top:56%;
+    left:12%;
+    width:76%;
+    border-top-width:1px;
+}
+
+.posture-guide-label {
+    position:absolute;
+    z-index:3;
+    top:8px;
+    left:8px;
+    color:#fff;
+    font-size:10px;
+    background:rgba(0,0,0,.5);
+    padding:4px 7px;
+    border-radius:5px;
+}
+
+@media(max-width:600px) {
+    #postureWorkspace {
+        inset:8px;
+        padding:12px;
+    }
+}
 </style>
 
 <section id="caspianPanel"
@@ -6230,59 +6373,75 @@ document.getElementById('insightsClose')
     </form>
 
     <div class="caspian-tools">
+    <div class="caspian-toolbar">
+        <button type="button" class="caspian-control"
+            id="caspianMic">Start microphone</button>
 
-        <select id="caspianLanguage" aria-label="Voice language">
-            <option value="en-US">English</option>
-            <option value="hi-IN">Hindi</option>
-            <option value="te-IN">Telugu</option>
-            <option value="ta-IN">Tamil</option>
-            <option value="kn-IN">Kannada</option>
-            <option value="ml-IN">Malayalam</option>
-            <option value="ar-SA">Arabic</option>
-            <option value="sa-IN">Sanskrit</option>
-        </select>
+        <button type="button" class="caspian-control"
+            id="caspianStopVoice">Stop voice</button>
 
-        <div class="caspian-actions">
-            <button type="button" class="caspian-control"
-                id="caspianMic">Start microphone</button>
-
-            <button type="button" class="caspian-control"
-                id="caspianStopVoice">Stop voice</button>
-        </div>
-
-        <details id="postureStudio">
-            <summary>Posture studio · Live analysis and progress</summary>
-
-            <div class="caspian-actions">
-                <button type="button" class="caspian-control"
-                    id="postureStart">Start posture session</button>
-
-                <button type="button" class="caspian-control"
-                    id="postureStop">Stop session</button>
-            </div>
-
-            <video id="postureVideo"
-                autoplay playsinline muted></video>
-
-            <div id="postureStatus" aria-live="polite">
-                Camera is off.
-            </div>
-
-            <div class="caspian-actions">
-                <button type="button" class="caspian-control"
-                    id="refreshPostureHistory">Refresh history</button>
-            </div>
-
-            <div id="postureHistory" aria-live="polite">
-                Your saved posture sessions will appear here.
-            </div>
-
-            <video id="posturePlayback"
-                controls playsinline></video>
-        </details>
+        <button type="button" class="caspian-control"
+            id="openPostureStudio">Posture Studio</button>
     </div>
+
+    <select id="caspianLanguage" aria-label="Conversation language">
+        <option value="en-US">English</option>
+        <option value="hi-IN">Hindi</option>
+        <option value="te-IN">Telugu</option>
+        <option value="ta-IN">Tamil</option>
+        <option value="kn-IN">Kannada</option>
+        <option value="ml-IN">Malayalam</option>
+        <option value="ar-SA">Arabic</option>
+        <option value="sa-IN">Sanskrit</option>
+    </select>
+</div>
 </section>
 
+    <section id="postureWorkspace" aria-label="Posture Studio">
+    <div class="posture-workspace-header">
+        <div>
+            <strong>Posture Studio</strong>
+            <p>Position. Assess. Track your transformation.</p>
+        </div>
+        <button type="button" id="closePostureStudio">×</button>
+    </div>
+
+    <div class="posture-instructions">
+        <strong>Positioning guide</strong>
+        <p>Stand far enough back for your entire body to fit inside the frame.</p>
+        <p>Keep your feet within the lower boundary and your head within the upper boundary.</p>
+        <p>Face the camera for your front assessment. Follow the instructions for your side assessment.</p>
+    </div>
+
+    <div id="postureFrame">
+        <div class="posture-guide-line posture-centre"></div>
+        <div class="posture-guide-line posture-shoulders"></div>
+        <div class="posture-guide-line posture-hips"></div>
+        <div class="posture-guide-label">CENTRE</div>
+        <video id="postureVideo" autoplay playsinline muted></video>
+    </div>
+
+    <div id="postureStatus" aria-live="polite">
+        Camera is off.
+    </div>
+
+    <div class="caspian-actions">
+        <button type="button" class="caspian-control"
+            id="postureStart">Start posture session</button>
+
+        <button type="button" class="caspian-control"
+            id="postureStop">Stop session</button>
+    </div>
+
+    <button type="button" class="caspian-control"
+        id="refreshPostureHistory">Refresh history</button>
+
+    <div id="postureHistory">
+        Your saved posture sessions will appear here.
+    </div>
+
+    <video id="posturePlayback" controls playsinline></video>
+</section>
 <button type="button" id="caspianLauncher"
     aria-controls="caspianPanel"
     aria-expanded="false">
@@ -6300,6 +6459,15 @@ document.getElementById('insightsClose')
     const launcher = $('caspianLauncher');
     const handsfreeLauncher = $('caspianHandsfreeLauncher');
     const panel = $('caspianPanel');
+    const postureWorkspace = $('postureWorkspace');
+
+$('openPostureStudio').addEventListener('click', () => {
+    postureWorkspace.classList.add('posture-open');
+});
+
+$('closePostureStudio').addEventListener('click', () => {
+    postureWorkspace.classList.remove('posture-open');
+});
     const messages = $('caspianMessages');
     const status = $('caspianStatus');
     const form = $('caspianForm');
