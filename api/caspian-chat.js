@@ -605,11 +605,20 @@ module.exports = async function handler(req, res) {
                 );
 
                 if (!insertResponse.ok) {
-                    return jsonResponse(res, 500, {
-                        error: 'Unable to save food entry'
-                    });
-                }
+    const databaseError = await insertResponse.text();
 
+    console.error(
+        'Nutrition food log database error:',
+        insertResponse.status,
+        databaseError
+    );
+
+    return jsonResponse(res, 500, {
+        error: 'Unable to save food entry',
+        database_status: insertResponse.status,
+        database_error: databaseError
+    });
+}
                 const inserted = await insertResponse.json();
                 savedLog = inserted[0] || null;
             }
