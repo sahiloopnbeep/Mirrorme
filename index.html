@@ -5947,77 +5947,266 @@ document.getElementById('insightsClose')
     
 
 <style>
-#caspianLauncher {
-    position:fixed;right:22px;bottom:22px;z-index:9998;
-    border:0;border-radius:999px;padding:14px 20px;
-    background:#44215D;color:#fff;font:600 14px Inter,sans-serif;
-    box-shadow:0 8px 24px rgba(40,20,60,.22);cursor:pointer;
+#caspianLauncher,
+#caspianHandsfreeLauncher {
+    position:fixed;
+    bottom:22px;
+    z-index:9998;
+    border:0;
+    border-radius:999px;
+    padding:13px 18px;
+    color:#fff;
+    font:600 13px Inter,sans-serif;
+    box-shadow:0 8px 24px rgba(40,20,60,.22);
+    cursor:pointer;
 }
+
+#caspianLauncher {
+    right:190px;
+    background:#44215D;
+}
+
+#caspianHandsfreeLauncher {
+    right:22px;
+    background:#18A999;
+}
+
 #caspianPanel {
-    position:fixed;right:22px;bottom:84px;z-index:9999;
-    width:min(410px,calc(100vw - 28px));
+    position:fixed;
+    right:22px;
+    bottom:82px;
+    z-index:9999;
+    width:min(420px,calc(100vw - 28px));
     height:min(760px,calc(100vh - 110px));
-    display:none;flex-direction:column;overflow:hidden;
-    background:#fff;border:1px solid #E5DDEC;border-radius:16px;
+    display:none;
+    flex-direction:column;
+    overflow:hidden;
+    background:#fff;
+    border:1px solid #E5DDEC;
+    border-radius:16px;
     box-shadow:0 14px 42px rgba(35,20,48,.2);
     font-family:Inter,sans-serif;
 }
-#caspianPanel.caspian-open{display:flex}
+
+#caspianPanel.caspian-open {
+    display:flex;
+}
+
 .caspian-head {
-    display:flex;align-items:center;justify-content:space-between;
-    padding:16px 18px;background:#44215D;color:#fff;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:16px 18px;
+    background:#44215D;
+    color:#fff;
 }
-.caspian-head strong{display:block;font-size:15px}
-.caspian-head span{display:block;margin-top:4px;font-size:11px;opacity:.82}
-#caspianClose{border:0;background:transparent;color:#fff;font-size:23px;cursor:pointer}
-#caspianMessages{flex:1;min-height:90px;overflow-y:auto;padding:16px;background:#FBFAFC}
+
+.caspian-head strong {
+    display:block;
+    font-size:15px;
+}
+
+.caspian-head span {
+    display:block;
+    margin-top:4px;
+    font-size:11px;
+    opacity:.82;
+}
+
+#caspianClose {
+    border:0;
+    background:transparent;
+    color:#fff;
+    font-size:23px;
+    cursor:pointer;
+}
+
+#caspianMessages {
+    flex:1;
+    min-height:90px;
+    overflow-y:auto;
+    padding:16px;
+    background:#FBFAFC;
+}
+
 .caspian-message {
-    max-width:88%;margin:0 0 12px;padding:11px 13px;
-    border-radius:12px;font-size:13px;line-height:1.55;
-    white-space:pre-wrap;overflow-wrap:anywhere;
+    max-width:88%;
+    margin:0 0 12px;
+    padding:11px 13px;
+    border-radius:12px;
+    font-size:13px;
+    line-height:1.55;
+    white-space:pre-wrap;
+    overflow-wrap:anywhere;
 }
-.caspian-message.assistant{margin-right:auto;background:#F0EAF5;color:#352344}
-.caspian-message.user{margin-left:auto;background:#E2F4F0;color:#164E46}
-#caspianStatus{min-height:18px;padding:4px 14px;color:#718391;background:#fff;font-size:11px}
-#caspianForm{display:flex;gap:8px;padding:12px;border-top:1px solid #E9E2ED;background:#fff}
+
+.caspian-message.assistant {
+    margin-right:auto;
+    background:#F0EAF5;
+    color:#352344;
+}
+
+.caspian-message.user {
+    margin-left:auto;
+    background:#E2F4F0;
+    color:#164E46;
+}
+
+#caspianStatus {
+    min-height:18px;
+    padding:4px 14px;
+    color:#718391;
+    background:#fff;
+    font-size:11px;
+}
+
+#caspianForm {
+    display:flex;
+    gap:7px;
+    padding:10px;
+    border-top:1px solid #E9E2ED;
+    background:#fff;
+}
+
 #caspianInput {
-    flex:1;min-width:0;border:1px solid #DCCFE5;border-radius:9px;
-    padding:11px 12px;color:#243447;font:13px Inter,sans-serif;
+    flex:1;
+    min-width:0;
+    border:1px solid #DCCFE5;
+    border-radius:9px;
+    padding:11px;
+    color:#243447;
+    font:13px Inter,sans-serif;
 }
-#caspianSend,.caspian-control {
-    border:0;border-radius:9px;padding:10px 13px;
-    background:#18A999;color:#fff;font-weight:700;cursor:pointer;
+
+#caspianSend,
+.caspian-control {
+    border:0;
+    border-radius:9px;
+    padding:10px 12px;
+    background:#18A999;
+    color:#fff;
+    font-weight:700;
+    cursor:pointer;
 }
-#caspianSend:disabled{opacity:.55;cursor:wait}
-.caspian-tools{padding:12px 14px;border-top:1px solid #eee;background:#fff}
-.caspian-consent{display:flex;gap:8px;align-items:flex-start;margin:7px 0;font-size:11px;line-height:1.45;color:#52616c}
-.caspian-consent input{margin-top:2px}
-.caspian-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.caspian-actions button{flex:1;min-width:105px}
+
+#caspianSend:disabled,
+.caspian-control:disabled {
+    opacity:.5;
+    cursor:wait;
+}
+
+.caspian-tools {
+    padding:10px 12px;
+    border-top:1px solid #eee;
+    background:#fff;
+}
+
 #caspianLanguage {
-    width:100%;margin-top:8px;padding:8px;border:1px solid #ddd;
-    border-radius:8px;background:#fff;color:#243447;
+    width:100%;
+    padding:8px;
+    border:1px solid #ddd;
+    border-radius:8px;
+    background:#fff;
+    color:#243447;
 }
+
+.caspian-actions {
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+    margin-top:9px;
+}
+
+.caspian-actions button {
+    flex:1;
+    min-width:100px;
+}
+
+#postureStudio {
+    margin-top:10px;
+    padding:10px;
+    border:1px solid #E9E2ED;
+    border-radius:10px;
+}
+
+#postureStudio summary {
+    color:#44215D;
+    font-size:12px;
+    font-weight:700;
+    cursor:pointer;
+}
+
+#postureVideo,
+#posturePlayback {
+    width:100%;
+    max-width:100%;
+    background:#15121a;
+    border-radius:10px;
+    margin-top:10px;
+}
+
 #postureVideo {
-    display:none;width:100%;max-height:190px;object-fit:cover;
-    background:#15121a;border-radius:10px;margin-top:10px;
+    display:none;
+    max-height:220px;
+    object-fit:cover;
     transform:scaleX(-1);
 }
-#postureStatus{font-size:11px;line-height:1.5;color:#52616c;margin-top:8px}
-@media(max-width:480px){
-    #caspianLauncher{right:14px;bottom:14px}
-    #caspianPanel{right:14px;bottom:72px}
+
+#posturePlayback {
+    display:none;
+}
+
+#postureStatus,
+#postureHistory {
+    margin-top:9px;
+    color:#52616c;
+    font-size:11px;
+    line-height:1.55;
+    overflow-wrap:anywhere;
+}
+
+.posture-history-item {
+    padding:10px 0;
+    border-top:1px solid #eee;
+    font-size:11px;
+    line-height:1.5;
+}
+
+.posture-history-item button {
+    margin-top:6px;
+}
+
+@media(max-width:480px) {
+    #caspianLauncher {
+        right:150px;
+        bottom:14px;
+        padding:12px 13px;
+    }
+
+    #caspianHandsfreeLauncher {
+        right:14px;
+        bottom:14px;
+        padding:12px 13px;
+    }
+
+    #caspianPanel {
+        right:14px;
+        bottom:70px;
+    }
 }
 </style>
 
+<section id="caspianPanel"
+    aria-label="Dietologics Caspian"
+    aria-hidden="true">
 
-<section id="caspianPanel" aria-label="Dietologics Caspian" aria-hidden="true">
     <div class="caspian-head">
         <div>
             <strong>Caspian</strong>
             <span>Your Dietologics support companion</span>
         </div>
-        <button type="button" id="caspianClose" aria-label="Close Caspian">×</button>
+        <button type="button" id="caspianClose"
+            aria-label="Close Caspian">×</button>
     </div>
 
     <div id="caspianMessages" role="log" aria-live="polite">
@@ -6029,19 +6218,18 @@ document.getElementById('insightsClose')
     <div id="caspianStatus" aria-live="polite"></div>
 
     <form id="caspianForm">
-        <input id="caspianInput" type="text" maxlength="2000"
-            placeholder="Write a message…" autocomplete="off"
-            aria-label="Message Caspian" required>
+        <input id="caspianInput"
+            type="text"
+            maxlength="2000"
+            placeholder="Write a message…"
+            autocomplete="off"
+            aria-label="Message Caspian"
+            required>
+
         <button id="caspianSend" type="submit">Send</button>
     </form>
 
     <div class="caspian-tools">
-        <strong style="font-size:12px;color:#44215D">Voice and posture controls</strong>
-
-        <label class="caspian-consent">
-            <input type="checkbox" id="voiceConsent">
-            <span>I consent to microphone access for Caspian voice interaction. Speech recognition may be processed by my browser or device provider. I can use text chat instead.</span>
-        </label>
 
         <select id="caspianLanguage" aria-label="Voice language">
             <option value="en-US">English</option>
@@ -6055,57 +6243,54 @@ document.getElementById('insightsClose')
         </select>
 
         <div class="caspian-actions">
-            <button type="button" class="caspian-control" id="caspianMic">Go hands-free</button>
-            <button type="button" class="caspian-control" id="caspianStopVoice">Stop voice</button>
+            <button type="button" class="caspian-control"
+                id="caspianMic">Start microphone</button>
+
+            <button type="button" class="caspian-control"
+                id="caspianStopVoice">Stop voice</button>
         </div>
 
-        <label class="caspian-consent">
-            <input type="checkbox" id="cameraConsent">
-            <span>I consent to camera access for live posture analysis. Pose measurements are processed in this browser. This permission alone does not authorize video recording.</span>
-        </label>
+        <details id="postureStudio">
+            <summary>Posture studio · Live analysis and progress</summary>
 
-        <label class="caspian-consent">
-            <input type="checkbox" id="storageConsent">
-            <span>I consent to saving derived posture measurements and session details to my Dietologics member record. Withdrawing future consent does not automatically delete existing records.</span>
-        </label>
+            <div class="caspian-actions">
+                <button type="button" class="caspian-control"
+                    id="postureStart">Start posture session</button>
 
-        <label class="caspian-consent">
-            <input type="checkbox" id="recordingConsent">
-            <span>I separately consent to recording and securely uploading my posture session video to private storage for my progress review. I understand that this is separate from live camera analysis and can withdraw permission for future recordings.</span>
-        </label>
+                <button type="button" class="caspian-control"
+                    id="postureStop">Stop session</button>
+            </div>
 
-        <div class="caspian-actions">
-            <button type="button" class="caspian-control" id="saveConsentButton">Save consent choices</button>
-        </div>
+            <video id="postureVideo"
+                autoplay playsinline muted></video>
 
-        <div id="consentStatus" aria-live="polite"></div>
+            <div id="postureStatus" aria-live="polite">
+                Camera is off.
+            </div>
 
-        <div class="caspian-actions">
-            <button type="button" class="caspian-control" id="postureStart">Start posture session</button>
-            <button type="button" class="caspian-control" id="postureStop">Stop session</button>
-        </div>
+            <div class="caspian-actions">
+                <button type="button" class="caspian-control"
+                    id="refreshPostureHistory">Refresh history</button>
+            </div>
 
-        <video id="postureVideo" autoplay playsinline muted></video>
-
-        <div id="postureStatus" aria-live="polite">
-            Camera is off. Save your consent choices before starting a posture session.
-        </div>
-
-        <div class="caspian-history">
-            <strong>Posture progress history</strong>
-            <button type="button" class="caspian-control" id="refreshPostureHistory">Refresh history</button>
             <div id="postureHistory" aria-live="polite">
                 Your saved posture sessions will appear here.
             </div>
-            <video id="posturePlayback" controls playsinline style="display:none;width:100%;max-width:100%;"></video>
-        </div>
+
+            <video id="posturePlayback"
+                controls playsinline></video>
+        </details>
     </div>
 </section>
 
-
 <button type="button" id="caspianLauncher"
-    aria-controls="caspianPanel" aria-expanded="false">
+    aria-controls="caspianPanel"
+    aria-expanded="false">
     Talk to Caspian
+</button>
+
+<button type="button" id="caspianHandsfreeLauncher">
+    Go hands-free
 </button>
 
 <script>
@@ -6113,6 +6298,7 @@ document.getElementById('insightsClose')
     const $ = id => document.getElementById(id);
 
     const launcher = $('caspianLauncher');
+    const handsfreeLauncher = $('caspianHandsfreeLauncher');
     const panel = $('caspianPanel');
     const messages = $('caspianMessages');
     const status = $('caspianStatus');
@@ -6120,28 +6306,28 @@ document.getElementById('insightsClose')
     const input = $('caspianInput');
     const sendButton = $('caspianSend');
 
-    const voiceConsent = $('voiceConsent');
-    const cameraConsent = $('cameraConsent');
-    const storageConsent = $('storageConsent');
-    const recordingConsent = $('recordingConsent');
-const saveConsentButton = $('saveConsentButton');
-const consentStatus = $('consentStatus');
     const micButton = $('caspianMic');
     const stopVoiceButton = $('caspianStopVoice');
     const languageSelect = $('caspianLanguage');
 
     const video = $('postureVideo');
+    const playback = $('posturePlayback');
     const postureStatus = $('postureStatus');
     const postureStartButton = $('postureStart');
     const postureStopButton = $('postureStop');
+    const historyButton = $('refreshPostureHistory');
+    const historyContainer = $('postureHistory');
 
-    let consentSaved = false;
     let recognition = null;
     let voiceActive = false;
+    let speaking = false;
+
     let postureStream = null;
     let poseLandmarker = null;
     let postureSessionId = null;
     let postureTimer = null;
+    let mediaRecorder = null;
+    let recordingChunks = [];
     let lastVideoTime = -1;
     let lastSavedAt = 0;
     let postureStartedAt = 0;
@@ -6151,6 +6337,7 @@ const consentStatus = $('consentStatus');
         panel.classList.toggle('caspian-open', open);
         panel.setAttribute('aria-hidden', String(!open));
         launcher.setAttribute('aria-expanded', String(open));
+
         if (open) input.focus();
     }
 
@@ -6161,74 +6348,6 @@ const consentStatus = $('consentStatus');
         messages.appendChild(item);
         messages.scrollTop = messages.scrollHeight;
     }
-
-       async function saveConsent(featureKey, action) {
-        const response = await fetch('/api/member-consent', {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({
-                feature_key: featureKey,
-                action: action
-            })
-        });
-
-        const result = await response.json();
-
-        if (!response.ok || !result.success) {
-            throw new Error(result.error || 'Unable to record consent.');
-        }
-
-        return result;
-    }
-
-    async function saveAllConsentChoices() {
-        const choices = [
-            ['caspian_voice', voiceConsent.checked],
-            ['posture_camera', cameraConsent.checked],
-            ['posture_data_storage', storageConsent.checked],
-            ['posture_video_recording', recordingConsent.checked]
-        ];
-
-        saveConsentButton.disabled = true;
-        consentSaved = false;
-        consentStatus.textContent = 'Saving your consent choices…';
-
-        try {
-            for (const [featureKey, granted] of choices) {
-                await saveConsent(
-                    featureKey,
-                    granted ? 'granted' : 'withdrawn'
-                );
-            }
-
-            consentSaved = true;
-            consentStatus.textContent =
-                'All four consent choices have been saved successfully.';
-
-        } catch (error) {
-            consentStatus.textContent =
-                'Consent could not be fully saved: ' + error.message;
-
-        } finally {
-            saveConsentButton.disabled = false;
-        }
-    }
-
-    saveConsentButton.addEventListener('click', saveAllConsentChoices);
-
-    [
-        voiceConsent,
-        cameraConsent,
-        storageConsent,
-        recordingConsent
-    ].forEach(checkbox => {
-        checkbox.addEventListener('change', () => {
-            consentSaved = false;
-            consentStatus.textContent =
-                'Your choices have changed. Save them before using the features.';
-        });
-    });
 
     launcher.addEventListener('click', () => {
         setOpen(!panel.classList.contains('caspian-open'));
@@ -6249,18 +6368,20 @@ const consentStatus = $('consentStatus');
                 credentials: 'same-origin',
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({
-    message,
-    language: languageSelect.value
-})
+                    message,
+                    language: languageSelect.value
+                })
             });
 
             const result = await response.json();
 
             if (!response.ok) {
-                throw new Error(result.error || 'Caspian is temporarily unavailable.');
+                throw new Error(
+                    result.error || 'Caspian is temporarily unavailable.'
+                );
             }
 
-            if (typeof result.reply !== 'string' || !result.reply.trim()) {
+            if (!result.reply || typeof result.reply !== 'string') {
                 throw new Error('Caspian returned an empty response.');
             }
 
@@ -6269,25 +6390,34 @@ const consentStatus = $('consentStatus');
             status.textContent = '';
 
             if (voiceActive && 'speechSynthesis' in window) {
-    if (recognition) {
-        try { recognition.stop(); } catch (_) {}
-    }
+                if (recognition) {
+                    try { recognition.stop(); } catch (_) {}
+                }
 
-    window.speechSynthesis.cancel();
+                speaking = true;
+                window.speechSynthesis.cancel();
 
-    const utterance = new SpeechSynthesisUtterance(reply);
-    utterance.lang = languageSelect.value;
+                const utterance = new SpeechSynthesisUtterance(reply);
+                utterance.lang = languageSelect.value;
 
-    utterance.onend = () => {
-        if (voiceActive && recognition) {
-            try { recognition.start(); } catch (_) {}
-        }
-    };
+                utterance.onend = () => {
+                    speaking = false;
 
-    window.speechSynthesis.speak(utterance);
-}
+                    if (voiceActive && recognition) {
+                        try { recognition.start(); } catch (_) {}
+                    }
+                };
+
+                utterance.onerror = () => {
+                    speaking = false;
+                };
+
+                window.speechSynthesis.speak(utterance);
+            }
+
         } catch (error) {
-            status.textContent = error.message || 'Unable to connect to Caspian.';
+            status.textContent =
+                error.message || 'Unable to connect to Caspian.';
         } finally {
             sendButton.disabled = false;
         }
@@ -6295,14 +6425,17 @@ const consentStatus = $('consentStatus');
 
     form.addEventListener('submit', async event => {
         event.preventDefault();
+
         const message = input.value.trim();
         if (!message) return;
+
         input.value = '';
         await sendMessage(message);
     });
 
     function stopVoice() {
         voiceActive = false;
+        speaking = false;
 
         if (recognition) {
             try { recognition.stop(); } catch (_) {}
@@ -6312,30 +6445,22 @@ const consentStatus = $('consentStatus');
             window.speechSynthesis.cancel();
         }
 
-        micButton.textContent = 'Go hands-free';
+        micButton.textContent = 'Start microphone';
         status.textContent = 'Voice interaction stopped.';
     }
 
     stopVoiceButton.addEventListener('click', stopVoice);
 
-   micButton.addEventListener('click', async () => {
-    const SpeechRecognition =
-        window.SpeechRecognition || window.webkitSpeechRecognition;
+    function startVoice() {
+        const SpeechRecognition =
+            window.SpeechRecognition ||
+            window.webkitSpeechRecognition;
 
-    if (!SpeechRecognition) {
-        status.textContent =
-            'Voice recognition is not supported by this browser. Please use text chat or try a supported browser.';
-        return;
-    }
-
-    if (!voiceConsent.checked) {
-        status.textContent =
-            'Please select the microphone consent box first.';
-        return;
-    }
-
-    try {
-        await saveConsent('caspian_voice', 'granted');
+        if (!SpeechRecognition) {
+            status.textContent =
+                'Voice recognition is not supported by this browser. Please use text chat or try a supported browser.';
+            return;
+        }
 
         if (!recognition) {
             recognition = new SpeechRecognition();
@@ -6360,41 +6485,37 @@ const consentStatus = $('consentStatus');
             };
 
             recognition.onend = () => {
-    if (!voiceActive) {
-        micButton.textContent = 'Go hands-free';
-    }
-};
+                if (voiceActive && !speaking) {
+                    try { recognition.start(); } catch (_) {}
+                }
+            };
         }
 
         recognition.lang = languageSelect.value;
         voiceActive = true;
-        recognition.start();
 
-        micButton.textContent = 'Hands-free active';
-        status.textContent =
-            'Caspian is listening. Speak naturally and Caspian will respond aloud.';
-
-    } catch (error) {
-        voiceActive = false;
-        status.textContent =
-            error.message || 'Unable to start hands-free mode.';
-    }
-});
-
-    voiceConsent.addEventListener('change', async () => {
-        if (!voiceConsent.checked) {
-            stopVoice();
-            try {
-                await saveConsent('caspian_voice', 'withdrawn');
-                status.textContent = 'Microphone consent withdrawn.';
-            } catch (error) {
-                status.textContent = error.message;
-            }
+        try {
+            recognition.start();
+            micButton.textContent = 'Listening…';
+            status.textContent =
+                'Caspian is listening. Speak naturally.';
+        } catch (error) {
+            status.textContent =
+                'Microphone could not start. Please try again.';
         }
+    }
+
+    micButton.addEventListener('click', startVoice);
+
+    handsfreeLauncher.addEventListener('click', () => {
+        setOpen(true);
+        startVoice();
     });
 
     languageSelect.addEventListener('change', () => {
-        if (recognition) recognition.lang = languageSelect.value;
+        if (recognition) {
+            recognition.lang = languageSelect.value;
+        }
     });
 
     function stopCameraTracks() {
@@ -6426,10 +6547,13 @@ const consentStatus = $('consentStatus');
 
     function getPoseMeasurements(landmarks) {
         const required = [0, 11, 12, 23, 24];
+
         const visible = required.every(index =>
             landmarks[index] &&
-            (landmarks[index].visibility === undefined ||
-             landmarks[index].visibility >= 0.45)
+            (
+                landmarks[index].visibility === undefined ||
+                landmarks[index].visibility >= 0.45
+            )
         );
 
         if (!visible) return null;
@@ -6441,11 +6565,15 @@ const consentStatus = $('consentStatus');
         const rightHip = landmarks[24];
 
         const shoulderMid = midpoint(leftShoulder, rightShoulder);
-        const hipMid = midpoint(leftHip, rightHip);
 
-        const shoulderAngle = lineAngle(leftShoulder, rightShoulder);
-        const hipAngle = lineAngle(leftHip, rightHip);
-        const headAngle = pointAngleFromVertical(nose, shoulderMid);
+        const shoulderAngle =
+            lineAngle(leftShoulder, rightShoulder);
+
+        const hipAngle =
+            lineAngle(leftHip, rightHip);
+
+        const headAngle =
+            pointAngleFromVertical(nose, shoulderMid);
 
         const confidence = required.reduce((sum, index) => {
             return sum + (landmarks[index].visibility ?? 0.7);
@@ -6462,46 +6590,61 @@ const consentStatus = $('consentStatus');
     async function loadPoseModel() {
         if (poseLandmarker) return poseLandmarker;
 
-        postureStatus.textContent = 'Loading on-device posture model…';
+        postureStatus.textContent =
+            'Loading the on-device posture model…';
 
         const vision = await import(
             'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm'
         );
 
-        const fileset = await vision.FilesetResolver.forVisionTasks(
-            'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
-        );
+        const fileset =
+            await vision.FilesetResolver.forVisionTasks(
+                'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
+            );
 
-        poseLandmarker = await vision.PoseLandmarker.createFromOptions(
-            fileset,
-            {
-                baseOptions: {
-                    modelAssetPath:
-                        'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',
-                    delegate: 'CPU'
-                },
-                runningMode: 'VIDEO',
-                numPoses: 1
-            }
-        );
+        poseLandmarker =
+            await vision.PoseLandmarker.createFromOptions(
+                fileset,
+                {
+                    baseOptions: {
+                        modelAssetPath:
+                            'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',
+                        delegate: 'CPU'
+                    },
+                    runningMode: 'VIDEO',
+                    numPoses: 1
+                }
+            );
 
         return poseLandmarker;
     }
 
     async function savePostureLog(measurements) {
-        const shoulderTilt = Math.abs(measurements.shoulder_angle);
-        const headOffset = Math.abs(measurements.head_angle);
+        const shoulderTilt =
+            Math.abs(measurements.shoulder_angle);
 
-        let feedback = 'Posture landmarks detected. This is an approximate movement observation, not a medical assessment.';
-        let correction = 'No specific correction flagged by the current basic rules.';
+        const headOffset =
+            Math.abs(measurements.head_angle);
+
+        let feedback =
+            'Posture landmarks detected.';
+
+        let correction =
+            'No specific correction flagged by the current basic rules.';
+
         let rule = 'basic_landmark_observation';
 
         if (shoulderTilt > 8) {
-            feedback = 'A visible shoulder tilt was detected. Try adjusting your position and check again.';
+            feedback =
+                'A visible shoulder tilt was detected. Try adjusting your position and check again.';
+
             correction = 'Check shoulder alignment.';
             rule = 'shoulder_tilt_over_8_degrees';
+
         } else if (headOffset > 15) {
-            feedback = 'A forward or tilted head position may be visible. Reposition comfortably and check again.';
+            feedback =
+                'A forward or tilted head position may be visible. Reposition comfortably and check again.';
+
             correction = 'Check head alignment.';
             rule = 'head_angle_over_15_degrees';
         }
@@ -6523,11 +6666,13 @@ const consentStatus = $('consentStatus');
         const result = await response.json();
 
         if (!response.ok) {
-            throw new Error(result.error || 'Unable to save posture measurements.');
+            throw new Error(
+                result.error || 'Unable to save posture measurements.'
+            );
         }
 
         postureStatus.textContent =
-            'Posture measurements saved. Confidence: ' +
+            'Measurements saved. Confidence: ' +
             Math.round(measurements.angle_confidence * 100) +
             '%. ' + feedback;
     }
@@ -6541,6 +6686,7 @@ const consentStatus = $('consentStatus');
         ) return;
 
         if (video.currentTime === lastVideoTime) return;
+
         lastVideoTime = video.currentTime;
 
         try {
@@ -6555,11 +6701,12 @@ const consentStatus = $('consentStatus');
                 return;
             }
 
-            const measurements = getPoseMeasurements(result.landmarks[0]);
+            const measurements =
+                getPoseMeasurements(result.landmarks[0]);
 
             if (!measurements) {
                 postureStatus.textContent =
-                    'Pose confidence is low. Please face the camera and reposition.';
+                    'Pose confidence is low. Please reposition.';
                 return;
             }
 
@@ -6577,56 +6724,204 @@ const consentStatus = $('consentStatus');
                         postureBusy = false;
                     });
             }
+
         } catch (error) {
             postureStatus.textContent =
                 'Posture analysis error: ' + error.message;
         }
     }
 
-    postureStartButton.addEventListener('click', async () => {
-        if (postureStream) return;
-
-        if (!cameraConsent.checked || !storageConsent.checked) {
+    function startVideoRecording() {
+        if (!window.MediaRecorder) {
             postureStatus.textContent =
-                'Please select both camera consent and posture data-storage consent first.';
+                'Live posture analysis is available, but video recording is not supported by this browser.';
             return;
         }
 
+        const mimeType = [
+            'video/webm;codecs=vp8',
+            'video/webm'
+        ].find(type => MediaRecorder.isTypeSupported(type));
+
+        if (!mimeType) {
+            postureStatus.textContent =
+                'This browser does not support the required video recording format.';
+            return;
+        }
+
+        recordingChunks = [];
+
         try {
-            postureStatus.textContent = 'Recording consent…';
+            mediaRecorder = new MediaRecorder(
+                postureStream,
+                {mimeType}
+            );
 
-            await saveConsent('posture_camera', 'granted');
-            await saveConsent('posture_data_storage', 'granted');
-
-            postureStatus.textContent = 'Requesting camera permission…';
-
-            postureStream = await navigator.mediaDevices.getUserMedia({
-                audio: false,
-                video: {
-                    facingMode: 'user',
-                    width: {ideal: 640},
-                    height: {ideal: 480}
+            mediaRecorder.ondataavailable = event => {
+                if (event.data && event.data.size > 0) {
+                    recordingChunks.push(event.data);
                 }
-            });
+            };
+
+            mediaRecorder.start(1000);
+
+            postureStatus.textContent =
+                'Live posture analysis and video recording are active.';
+
+        } catch (error) {
+            mediaRecorder = null;
+
+            postureStatus.textContent =
+                'Posture analysis is active. Video recording could not start: ' +
+                error.message;
+        }
+    }
+
+    function finishVideoRecording() {
+        return new Promise(resolve => {
+            if (!mediaRecorder ||
+                mediaRecorder.state === 'inactive') {
+                resolve(null);
+                return;
+            }
+
+            mediaRecorder.onstop = () => {
+                const blob = new Blob(
+                    recordingChunks,
+                    {type: mediaRecorder.mimeType || 'video/webm'}
+                );
+
+                mediaRecorder = null;
+                recordingChunks = [];
+
+                resolve(blob);
+            };
+
+            mediaRecorder.stop();
+        });
+    }
+
+    async function uploadPostureVideo(blob, sessionId) {
+        if (!blob || !blob.size) return;
+
+        if (blob.size > 100 * 1024 * 1024) {
+            throw new Error(
+                'The recording exceeds the 100 MB upload limit. The posture measurements have still been saved.'
+            );
+        }
+
+        postureStatus.textContent =
+            'Preparing secure video upload…';
+
+        const createResponse = await fetch('/api/posture-video', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                action: 'create_upload',
+                session_id: sessionId,
+                content_type: 'video/webm'
+            })
+        });
+
+        const uploadInfo = await createResponse.json();
+
+        if (!createResponse.ok || !uploadInfo.upload_url) {
+            throw new Error(
+                uploadInfo.error || 'Unable to prepare video upload.'
+            );
+        }
+
+        postureStatus.textContent =
+            'Uploading posture video securely…';
+
+        const uploadResponse = await fetch(
+            uploadInfo.upload_url,
+            {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'video/webm',
+                    'x-upsert': 'false'
+                },
+                body: blob
+            }
+        );
+
+        if (!uploadResponse.ok) {
+            throw new Error('The posture video upload failed.');
+        }
+
+        const attachResponse = await fetch('/api/posture-video', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                action: 'attach',
+                session_id: sessionId,
+                path: uploadInfo.path
+            })
+        });
+
+        const attachResult = await attachResponse.json();
+
+        if (!attachResponse.ok || !attachResult.success) {
+            throw new Error(
+                attachResult.error || 'Unable to attach the video to your session.'
+            );
+        }
+
+        postureStatus.textContent =
+            'Posture video uploaded and saved securely.';
+    }
+
+    postureStartButton.addEventListener('click', async () => {
+        if (postureStream) return;
+
+        if (!navigator.mediaDevices ||
+            !navigator.mediaDevices.getUserMedia) {
+            postureStatus.textContent =
+                'Camera access is unavailable. Use a secure HTTPS connection and a supported browser.';
+            return;
+        }
+
+        postureStartButton.disabled = true;
+
+        try {
+            postureStatus.textContent =
+                'Requesting camera permission…';
+
+            postureStream =
+                await navigator.mediaDevices.getUserMedia({
+                    audio: false,
+                    video: {
+                        facingMode: 'user',
+                        width: {ideal: 640},
+                        height: {ideal: 480}
+                    }
+                });
 
             video.srcObject = postureStream;
             video.style.display = 'block';
+
             await video.play();
 
-            const model = await loadPoseModel();
+            await loadPoseModel();
 
-            const sessionResponse = await fetch('/api/posture-session', {
-                method: 'POST',
-                credentials: 'same-origin',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({action: 'start'})
-            });
+            const sessionResponse =
+                await fetch('/api/posture-session', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({action: 'start'})
+                });
 
             const sessionResult = await sessionResponse.json();
 
-            if (!sessionResponse.ok || !sessionResult.session_id) {
+            if (!sessionResponse.ok ||
+                !sessionResult.session_id) {
                 throw new Error(
-                    sessionResult.error || 'Unable to start posture session.'
+                    sessionResult.error ||
+                    'Unable to start posture session.'
                 );
             }
 
@@ -6635,15 +6930,21 @@ const consentStatus = $('consentStatus');
             lastSavedAt = 0;
             lastVideoTime = -1;
 
+            startVideoRecording();
+
             postureTimer = setInterval(analyseFrame, 250);
 
             postureStatus.textContent =
-                'Camera active. Stand where your upper body and shoulders are clearly visible. Measurements are processed on this device.';
+                'Posture session active. Measurements are saved every five seconds.';
+
+            historyContainer.textContent =
+                'Refresh history after ending the session to see the saved results.';
+
         } catch (error) {
             stopCameraTracks();
 
             if (postureSessionId) {
-                fetch('/api/posture-session', {
+                await fetch('/api/posture-session', {
                     method: 'POST',
                     credentials: 'same-origin',
                     headers: {'Content-Type': 'application/json'},
@@ -6657,8 +6958,12 @@ const consentStatus = $('consentStatus');
             }
 
             postureSessionId = null;
+
             postureStatus.textContent =
                 error.message || 'Unable to start posture analysis.';
+
+        } finally {
+            postureStartButton.disabled = false;
         }
     });
 
@@ -6668,6 +6973,31 @@ const consentStatus = $('consentStatus');
             postureTimer = null;
         }
 
+        const sessionId = postureSessionId;
+        const duration = sessionId
+            ? Math.max(
+                0,
+                Math.round((Date.now() - postureStartedAt) / 1000)
+            )
+            : 0;
+
+        try {
+            if (sessionId && mediaRecorder &&
+                mediaRecorder.state !== 'inactive') {
+                postureStatus.textContent =
+                    'Finishing video recording…';
+
+                const blob = await finishVideoRecording();
+
+                if (blob) {
+                    await uploadPostureVideo(blob, sessionId);
+                }
+            }
+        } catch (error) {
+            postureStatus.textContent =
+                'Video could not be saved: ' + error.message;
+        }
+
         stopCameraTracks();
 
         if (poseLandmarker) {
@@ -6675,15 +7005,9 @@ const consentStatus = $('consentStatus');
             poseLandmarker = null;
         }
 
-        const sessionId = postureSessionId;
         postureSessionId = null;
 
         if (sessionId) {
-            const duration = Math.max(
-                0,
-                Math.round((Date.now() - postureStartedAt) / 1000)
-            );
-
             try {
                 const response = await fetch('/api/posture-session', {
                     method: 'POST',
@@ -6700,14 +7024,20 @@ const consentStatus = $('consentStatus');
                 const result = await response.json();
 
                 if (!response.ok) {
-                    throw new Error(result.error || 'Unable to close posture session.');
+                    throw new Error(
+                        result.error || 'Unable to close posture session.'
+                    );
                 }
 
                 postureStatus.textContent =
-                    'Camera stopped. Posture session closed.';
+                    'Posture session closed.';
+
+                await loadPostureHistory();
+
             } catch (error) {
                 postureStatus.textContent = error.message;
             }
+
         } else {
             postureStatus.textContent = 'Camera is off.';
         }
@@ -6717,38 +7047,132 @@ const consentStatus = $('consentStatus');
         stopPostureSession(false);
     });
 
-    cameraConsent.addEventListener('change', async () => {
-        if (!cameraConsent.checked) {
-            await stopPostureSession(true);
+    async function loadPostureHistory() {
+        historyContainer.textContent =
+            'Loading posture history…';
 
-            try {
-                await saveConsent('posture_camera', 'withdrawn');
-                postureStatus.textContent = 'Camera consent withdrawn.';
-            } catch (error) {
-                postureStatus.textContent = error.message;
+        try {
+            const response = await fetch('/api/posture-history', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({})
+            });
+
+            const result = await response.json();
+
+            if (!response.ok || !result.success) {
+                throw new Error(
+                    result.error || 'Unable to load posture history.'
+                );
             }
-        }
-    });
 
-    storageConsent.addEventListener('change', async () => {
-        if (!storageConsent.checked) {
-            await stopPostureSession(true);
+            historyContainer.replaceChildren();
 
-            try {
-                await saveConsent('posture_data_storage', 'withdrawn');
-                postureStatus.textContent = 'Posture storage consent withdrawn.';
-            } catch (error) {
-                postureStatus.textContent = error.message;
+            if (!result.sessions || !result.sessions.length) {
+                historyContainer.textContent =
+                    'No saved posture sessions yet.';
+                return;
             }
+
+            result.sessions.forEach(session => {
+                const item = document.createElement('div');
+                item.className = 'posture-history-item';
+
+                const date = session.session_start
+                    ? new Date(session.session_start).toLocaleString()
+                    : 'Session date unavailable';
+
+                const duration = Number(session.timer_seconds || 0);
+
+                const heading = document.createElement('strong');
+                heading.textContent = date;
+
+                const details = document.createElement('div');
+                details.textContent =
+                    'Duration: ' + Math.floor(duration / 60) +
+                    ' min ' + (duration % 60) + ' sec · ' +
+                    (session.measurements || []).length +
+                    ' saved measurements';
+
+                item.appendChild(heading);
+                item.appendChild(details);
+
+                if (session.video_url) {
+                    const playButton =
+                        document.createElement('button');
+
+                    playButton.type = 'button';
+                    playButton.className = 'caspian-control';
+                    playButton.textContent = 'Play session video';
+
+                    playButton.addEventListener('click', async () => {
+                        try {
+                            playButton.disabled = true;
+
+                            const playResponse = await fetch(
+                                '/api/posture-video',
+                                {
+                                    method: 'POST',
+                                    credentials: 'same-origin',
+                                    headers: {
+                                        'Content-Type': 'application/json'
+                                    },
+                                    body: JSON.stringify({
+                                        action: 'playback',
+                                        session_id: session.id,
+                                        path: session.video_url
+                                    })
+                                }
+                            );
+
+                            const playResult =
+                                await playResponse.json();
+
+                            if (!playResponse.ok ||
+                                !playResult.playback_url) {
+                                throw new Error(
+                                    playResult.error ||
+                                    'Unable to open session video.'
+                                );
+                            }
+
+                            playback.src = playResult.playback_url;
+                            playback.style.display = 'block';
+                            await playback.play();
+
+                        } catch (error) {
+                            postureStatus.textContent = error.message;
+                        } finally {
+                            playButton.disabled = false;
+                        }
+                    });
+
+                    item.appendChild(playButton);
+                }
+
+                historyContainer.appendChild(item);
+            });
+
+        } catch (error) {
+            historyContainer.textContent = error.message;
         }
-    });
+    }
+
+    historyButton.addEventListener('click', loadPostureHistory);
 
     window.addEventListener('beforeunload', () => {
         stopVoice();
+
+        if (postureTimer) {
+            clearInterval(postureTimer);
+        }
 
         if (postureStream) {
             postureStream.getTracks().forEach(track => track.stop());
         }
     });
+
+    loadPostureHistory();
 })();
 </script>
