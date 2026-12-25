@@ -1,9 +1,252 @@
 
 const crypto = require('node:crypto');
 
+const WORKER_URL =
+    'https://caspian-dietologics.sahitya.workers.dev';
+
+const USDA_URL =
+    'https://api.nal.usda.gov/fdc/v1';
+
+const NUTRIENTS = {
+    protein: { number: '1003', unit: 'g' },
+    fat: { number: '1004', unit: 'g' },
+    carbohydrates: { number: '1005', unit: 'g' },
+    fibre: { number: '1079', unit: 'g' },
+    calcium: { number: '1087', unit: 'mg' },
+    iron: { number: '1089', unit: 'mg' },
+    magnesium: { number: '1090', unit: 'mg' },
+    phosphorus: { number: '1091', unit: 'mg' },
+    potassium: { number: '1092', unit: 'mg' },
+    sodium: { number: '1093', unit: 'mg' },
+    zinc: { number: '1095', unit: 'mg' },
+    vitamin_c: { number: '1162', unit: 'mg' },
+    vitamin_b12: { number: '1178', unit: 'µg' },
+    vitamin_d: { number: '1114', unit: 'µg' },
+    folate: { number: '1177', unit: 'µg' }
+};
+
+function jsonResponse(res, status, data) {
+    return res.status(status).json(data);
+}
+
+async function supabaseRequest(url, serviceRoleKey, options = {}) {
+    return fetch(url, {
+        ...options,
+        headers: {
+            apikey: serviceRoleKey,
+            Authorization: 'Bearer ' + serviceRoleKey,
+            'Content-Type': 'application/json',
+            ...(options.headers || {})
+        }
+    });
+}
+
+function emptyNutrients() {
+    const result = {};
+
+    for (const [name, definition] of Object.entries(NUTRIENTS)) {
+        result[name] = {
+            value: 0,
+            unit: definition.unit
+        };
+    }
+
+    return result;
+}
+
+function addNutrients(target, source) {
+    for (const name of Object.keys(NUTRIENTS)) {
+        const value = Number(source?.[name]?.value || 0);
+        target[name].value += value;
+    }
+}
+
+function roundNutrients(nutrients) {
+    for (const item of Object.values(nutrients)) {
+        item.value = Math.round(item.value * 100) / 100;
+    }
+
+    return nutrients;
+}
+
+function extractNutrients(food) {
+    const result = emptyNutrients();
+    const entries = Array.isArray(food.foodNutrients)
+        ? food.foodNutrients
+        : [];
+
+    for (const [name, definition] of Object.entries(NUTRIENTS)) {
+        const match = entries.find(item => {
+            const number =
+                item.nutrient?.number ??
+                item.nutrientNumber ??
+                item.number;
+
+            return String(number) === definition.number;
+        });
+
+        const amount = Number(
+            match?.amount ??
+            match?.value ??
+            0
+        );
+
+        if (Number.isFinite(amount)) {
+            result[name].value = amount;
+        }
+    }
+
+    return result;
+}
+
+async function findFoodNutrition(foodName, quantityGrams, apiKey) {
+    const searchResponse = await fetch(
+        USDA_URL + '/foods/search?api_key=' + encodeURIComponent(apiKey),
+        {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                query: foodName,
+                pageSize: 5,
+                dataType: [
+                    'Foundation',
+                    'SR Legacy'
+                ]
+            })
+        }
+    );
+
+    if (!searchResponse.ok) {
+        throw new Error('Food database search failed');
+    }
+
+    const searchResult = await searchResponse.json();
+    const foods = Array.isArray(searchResult.foods)
+        ? searchResult.foods
+        : [];
+
+    if (!foods.length) {
+        return null;
+    }
+
+    const selectedFood = foods[0];
+
+    const detailResponse = await fetch(
+        USDA_URL +
+        '/food/' +
+        encodeURIComponent(selectedFood.fdcId) +
+        '?api_key=' +
+        encodeURIComponent(apiKey)
+    );
+
+    if (!detailResponse.ok) {
+        throw new Error('Food nutrient lookup failed');
+    }
+
+    const detail = await detailResponse.json();
+
+    const nutrientsPer100g = extractNutrients(detail);
+
+    const multiplier = quantityGrams / 100;
+    const calculated = emptyNutrients();
+
+    for (const name of Object.keys(NUTRIENTS)) {
+        calculated[name].value =
+            nutrientsPer100g[name].value * multiplier;
+    }
+
+    return {
+        name: selectedFood.description || foodName,
+        requested_name: foodName,
+        fdc_id: selectedFood.fdcId,
+        quantity_g: quantityGrams,
+        preparation: null,
+        nutrients: roundNutrients(calculated)
+    };
+}
+
+function validQuantity(value) {
+    const grams = Number(value);
+
+    return Number.isFinite(grams) &&
+        grams > 0 &&
+        grams <= 10000;
+}
+
+async function getDailyLogs(
+    supabaseUrl,
+    serviceRoleKey,
+    memberId,
+    logDate
+) {
+    const url =
+        supabaseUrl +
+        '/rest/v1/nutrition_food_logs?select=id,log_date,consumed_at,meal_type,food_items,nutrient_totals,original_description' +
+        '&member_id=eq.' + encodeURIComponent(memberId) +
+        '&log_date=eq.' + encodeURIComponent(logDate) +
+        '&order=consumed_at.asc';
+
+    const response = await supabaseRequest(
+        url,
+        serviceRoleKey
+    );
+
+    if (!response.ok) {
+        throw new Error('Unable to retrieve nutrition history');
+    }
+
+    return response.json();
+}
+
+async function handleDailyAnalysis(
+    supabaseUrl,
+    serviceRoleKey,
+    memberId,
+    logDate,
+    intent
+) {
+    const logs = await getDailyLogs(
+        supabaseUrl,
+        serviceRoleKey,
+        memberId,
+        logDate
+    );
+
+    if (!logs.length) {
+        return {
+            reply: 'There are no food entries saved for today yet. Tell me what you have eaten, including approximate quantities, and I can begin calculating your intake.',
+            nutrition: {
+                intent,
+                entries: [],
+                totals: emptyNutrients()
+            }
+        };
+    }
+
+    const totals = emptyNutrients();
+
+    for (const log of logs) {
+        addNutrients(totals, log.nutrient_totals);
+    }
+
+    const rounded = roundNutrients(totals);
+
+    return {
+        reply: 'Here is your recorded nutrition intake for today. These totals include the food entries currently saved in your food log.',
+        nutrition: {
+            intent,
+            date: logDate,
+            entries: logs,
+            totals: rounded
+        }
+    };
+}
+
 module.exports = async function handler(req, res) {
     if (req.method !== 'POST') {
-        return res.status(405).json({
+        return jsonResponse(res, 405, {
             error: 'Method not allowed'
         });
     }
@@ -14,10 +257,12 @@ module.exports = async function handler(req, res) {
         const sessionCookie = cookieHeader
             .split(';')
             .map(item => item.trim())
-            .find(item => item.startsWith('mirror_me_session='));
+            .find(item =>
+                item.startsWith('mirror_me_session=')
+            );
 
         if (!sessionCookie) {
-            return res.status(401).json({
+            return jsonResponse(res, 401, {
                 error: 'Not authenticated'
             });
         }
@@ -29,7 +274,7 @@ module.exports = async function handler(req, res) {
         const parts = session.split('.');
 
         if (parts.length !== 2) {
-            return res.status(401).json({
+            return jsonResponse(res, 401, {
                 error: 'Invalid session'
             });
         }
@@ -37,13 +282,16 @@ module.exports = async function handler(req, res) {
         const [payloadString, receivedSignature] = parts;
 
         if (!process.env.M_SESSION_SECRET) {
-            return res.status(500).json({
+            return jsonResponse(res, 500, {
                 error: 'Server configuration error'
             });
         }
 
         const expectedSignature = crypto
-            .createHmac('sha256', process.env.M_SESSION_SECRET)
+            .createHmac(
+                'sha256',
+                process.env.M_SESSION_SECRET
+            )
             .update(payloadString)
             .digest('base64url');
 
@@ -52,9 +300,12 @@ module.exports = async function handler(req, res) {
 
         if (
             receivedBuffer.length !== expectedBuffer.length ||
-            !crypto.timingSafeEqual(receivedBuffer, expectedBuffer)
+            !crypto.timingSafeEqual(
+                receivedBuffer,
+                expectedBuffer
+            )
         ) {
-            return res.status(401).json({
+            return jsonResponse(res, 401, {
                 error: 'Invalid session'
             });
         }
@@ -63,10 +314,13 @@ module.exports = async function handler(req, res) {
 
         try {
             payload = JSON.parse(
-                Buffer.from(payloadString, 'base64url').toString('utf8')
+                Buffer.from(
+                    payloadString,
+                    'base64url'
+                ).toString('utf8')
             );
         } catch {
-            return res.status(401).json({
+            return jsonResponse(res, 401, {
                 error: 'Invalid session data'
             });
         }
@@ -76,7 +330,7 @@ module.exports = async function handler(req, res) {
             !payload.exp ||
             Date.now() > Number(payload.exp)
         ) {
-            return res.status(401).json({
+            return jsonResponse(res, 401, {
                 error: 'Session expired or invalid'
             });
         }
@@ -85,50 +339,78 @@ module.exports = async function handler(req, res) {
             .trim()
             .toLowerCase();
 
-        if (!email) {
-            return res.status(401).json({
-                error: 'Invalid session email'
-            });
-        }
+        const supabaseUrl =
+            process.env.SUPABASE_URL;
 
-        const supabaseUrl = process.env.SUPABASE_URL;
-        const serviceRoleKey = process.env.SUPABASESERVICEROLEKEY;
+        const serviceRoleKey =
+            process.env.SUPABASESERVICEROLEKEY;
 
         if (!supabaseUrl || !serviceRoleKey) {
-            return res.status(500).json({
+            return jsonResponse(res, 500, {
                 error: 'Server configuration error'
             });
         }
 
-        const memberUrl =
+        const calculationUrl =
             supabaseUrl +
             '/rest/v1/member_calculations?select=id&email=eq.' +
             encodeURIComponent(email) +
             '&limit=1';
 
-        const memberResponse = await fetch(memberUrl, {
-            method: 'GET',
-            headers: {
-                apikey: serviceRoleKey,
-                Authorization: 'Bearer ' + serviceRoleKey
-            }
-        });
+        const calculationResponse = await supabaseRequest(
+            calculationUrl,
+            serviceRoleKey
+        );
 
-        if (!memberResponse.ok) {
-            return res.status(500).json({
+        if (!calculationResponse.ok) {
+            return jsonResponse(res, 500, {
                 error: 'Unable to verify member'
             });
         }
 
-        const members = await memberResponse.json();
+        const calculations = await calculationResponse.json();
 
-        if (!Array.isArray(members) || members.length === 0) {
-            return res.status(401).json({
+        if (
+            !Array.isArray(calculations) ||
+            calculations.length === 0
+        ) {
+            return jsonResponse(res, 401, {
                 error: 'Member account not found'
             });
         }
 
-               const message = req.body && req.body.message;
+        const memberUrl =
+            supabaseUrl +
+            '/rest/v1/members?select=id,email&email=eq.' +
+            encodeURIComponent(email) +
+            '&limit=1';
+
+        const memberResponse = await supabaseRequest(
+            memberUrl,
+            serviceRoleKey
+        );
+
+        if (!memberResponse.ok) {
+            return jsonResponse(res, 500, {
+                error: 'Unable to identify member'
+            });
+        }
+
+        const memberRecords = await memberResponse.json();
+
+        if (
+            !Array.isArray(memberRecords) ||
+            memberRecords.length === 0
+        ) {
+            return jsonResponse(res, 401, {
+                error: 'Member profile not found'
+            });
+        }
+
+        const memberId = memberRecords[0].id;
+
+        const message = req.body && req.body.message;
+
         const supportedLanguages = [
             'en-US',
             'hi-IN',
@@ -140,8 +422,12 @@ module.exports = async function handler(req, res) {
             'sa-IN'
         ];
 
-        const requestedLanguage = req.body && req.body.language;
-        const language = supportedLanguages.includes(requestedLanguage)
+        const requestedLanguage =
+            req.body && req.body.language;
+
+        const language = supportedLanguages.includes(
+            requestedLanguage
+        )
             ? requestedLanguage
             : 'en-US';
 
@@ -150,27 +436,28 @@ module.exports = async function handler(req, res) {
             !message.trim() ||
             message.length > 2000
         ) {
-            return res.status(400).json({
+            return jsonResponse(res, 400, {
                 error: 'Please enter a valid message'
             });
         }
 
         if (!process.env.CASPIAN_API_SECRET) {
-            return res.status(500).json({
+            return jsonResponse(res, 500, {
                 error: 'Server configuration error'
             });
         }
 
         const workerResponse = await fetch(
-            'https://caspian-dietologics.sahitya.workers.dev',
+            WORKER_URL,
             {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                     'Authorization':
-                        'Bearer ' + process.env.CASPIAN_API_SECRET
+                        'Bearer ' +
+                        process.env.CASPIAN_API_SECRET
                 },
-                                body: JSON.stringify({
+                body: JSON.stringify({
                     message: message.trim(),
                     language
                 }),
@@ -181,7 +468,7 @@ module.exports = async function handler(req, res) {
         const result = await workerResponse.json();
 
         if (!workerResponse.ok) {
-            return res.status(502).json({
+            return jsonResponse(res, 502, {
                 error: 'Unable to reach Caspian'
             });
         }
@@ -191,19 +478,167 @@ module.exports = async function handler(req, res) {
             typeof result.reply !== 'string' ||
             !result.reply.trim()
         ) {
-            return res.status(502).json({
+            return jsonResponse(res, 502, {
                 error: 'Caspian returned an invalid response'
             });
         }
 
-        return res.status(200).json({
-            reply: result.reply.trim()
+        const nutrition = result.nutrition || {};
+        const intent = nutrition.intent || 'none';
+
+        const logDate = new Date()
+            .toISOString()
+            .slice(0, 10);
+
+        if (
+            intent === 'daily_analysis' ||
+            intent === 'chrono_nutrition'
+        ) {
+            const dailyResult = await handleDailyAnalysis(
+                supabaseUrl,
+                serviceRoleKey,
+                memberId,
+                logDate,
+                intent
+            );
+
+            return jsonResponse(res, 200, dailyResult);
+        }
+
+        if (
+            intent === 'food_log' ||
+            intent === 'nutrient_calculation'
+        ) {
+            const foods = Array.isArray(nutrition.foods)
+                ? nutrition.foods
+                : [];
+
+            if (!foods.length) {
+                return jsonResponse(res, 200, {
+                    reply: result.reply.trim(),
+                    nutrition
+                });
+            }
+
+            const missingQuantity = foods.some(food =>
+                !validQuantity(food.quantity_g)
+            );
+
+            if (missingQuantity) {
+                return jsonResponse(res, 200, {
+                    reply: result.reply.trim(),
+                    nutrition
+                });
+            }
+
+            const apiKey = process.env.DL_FOODDATA_TOKEN;
+
+            if (!apiKey) {
+                return jsonResponse(res, 503, {
+                    error: 'Nutrition food database is not configured'
+                });
+            }
+
+            const calculatedFoods = [];
+
+            for (const food of foods) {
+                const calculated = await findFoodNutrition(
+                    String(food.name || '').trim(),
+                    Number(food.quantity_g),
+                    apiKey
+                );
+
+                if (!calculated) {
+                    return jsonResponse(res, 200, {
+                        reply:
+                            'I could not confidently match "' +
+                            String(food.name || 'this food') +
+                            '" in the food database. Please give me a more specific food name or its ingredients.',
+                        nutrition: {
+                            intent,
+                            foods: [],
+                            needs_clarification: true
+                        }
+                    });
+                }
+
+                calculatedFoods.push(calculated);
+            }
+
+            const totals = emptyNutrients();
+
+            for (const food of calculatedFoods) {
+                addNutrients(totals, food.nutrients);
+            }
+
+            roundNutrients(totals);
+
+            let savedLog = null;
+
+            if (intent === 'food_log') {
+                const now = new Date().toISOString();
+
+                const insertUrl =
+                    supabaseUrl +
+                    '/rest/v1/nutrition_food_logs';
+
+                const insertResponse = await supabaseRequest(
+                    insertUrl,
+                    serviceRoleKey,
+                    {
+                        method: 'POST',
+                        headers: {
+                            Prefer: 'return=representation'
+                        },
+                        body: JSON.stringify({
+                            member_id: memberId,
+                            log_date: logDate,
+                            consumed_at: now,
+                            meal_type: nutrition.meal_type || null,
+                            food_items: calculatedFoods,
+                            nutrient_totals: totals,
+                            original_description: message.trim(),
+                            calculation_source: 'USDA FoodData Central',
+                            estimation_confidence: 'database_match'
+                        })
+                    }
+                );
+
+                if (!insertResponse.ok) {
+                    return jsonResponse(res, 500, {
+                        error: 'Unable to save food entry'
+                    });
+                }
+
+                const inserted = await insertResponse.json();
+                savedLog = inserted[0] || null;
+            }
+
+            return jsonResponse(res, 200, {
+                reply: result.reply.trim(),
+                nutrition: {
+                    intent,
+                    date: logDate,
+                    foods: calculatedFoods,
+                    totals,
+                    saved: Boolean(savedLog),
+                    log: savedLog
+                }
+            });
+        }
+
+        return jsonResponse(res, 200, {
+            reply: result.reply.trim(),
+            nutrition
         });
 
     } catch (error) {
-        console.error('Caspian API error:', error.message);
+        console.error(
+            'Caspian API error:',
+            error.message
+        );
 
-        return res.status(500).json({
+        return jsonResponse(res, 500, {
             error: 'Unable to process your message'
         });
     }
