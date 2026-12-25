@@ -6010,6 +6010,7 @@ document.getElementById('insightsClose')
 }
 </style>
 
+
 <section id="caspianPanel" aria-label="Dietologics Caspian" aria-hidden="true">
     <div class="caspian-head">
         <div>
@@ -6050,6 +6051,7 @@ document.getElementById('insightsClose')
             <option value="kn-IN">Kannada</option>
             <option value="ml-IN">Malayalam</option>
             <option value="ar-SA">Arabic</option>
+            <option value="sa-IN">Sanskrit</option>
         </select>
 
         <div class="caspian-actions">
@@ -6059,7 +6061,7 @@ document.getElementById('insightsClose')
 
         <label class="caspian-consent">
             <input type="checkbox" id="cameraConsent">
-            <span>I consent to camera access for live posture analysis. Camera frames are processed in this browser and raw camera video is not uploaded or stored by the Dietologics Portal.</span>
+            <span>I consent to camera access for live posture analysis. Pose measurements are processed in this browser. This permission alone does not authorize video recording.</span>
         </label>
 
         <label class="caspian-consent">
@@ -6067,17 +6069,39 @@ document.getElementById('insightsClose')
             <span>I consent to saving derived posture measurements and session details to my Dietologics member record. Withdrawing future consent does not automatically delete existing records.</span>
         </label>
 
+        <label class="caspian-consent">
+            <input type="checkbox" id="recordingConsent">
+            <span>I separately consent to recording and securely uploading my posture session video to private storage for my progress review. I understand that this is separate from live camera analysis and can withdraw permission for future recordings.</span>
+        </label>
+
         <div class="caspian-actions">
-            <button type="button" class="caspian-control" id="postureStart">Start posture camera</button>
-            <button type="button" class="caspian-control" id="postureStop">Stop camera</button>
+            <button type="button" class="caspian-control" id="saveConsentButton">Save consent choices</button>
+        </div>
+
+        <div id="consentStatus" aria-live="polite"></div>
+
+        <div class="caspian-actions">
+            <button type="button" class="caspian-control" id="postureStart">Start posture session</button>
+            <button type="button" class="caspian-control" id="postureStop">Stop session</button>
         </div>
 
         <video id="postureVideo" autoplay playsinline muted></video>
+
         <div id="postureStatus" aria-live="polite">
-            Camera is off. Posture analysis starts only after consent and camera permission.
+            Camera is off. Save your consent choices before starting a posture session.
+        </div>
+
+        <div class="caspian-history">
+            <strong>Posture progress history</strong>
+            <button type="button" class="caspian-control" id="refreshPostureHistory">Refresh history</button>
+            <div id="postureHistory" aria-live="polite">
+                Your saved posture sessions will appear here.
+            </div>
+            <video id="posturePlayback" controls playsinline style="display:none;width:100%;max-width:100%;"></video>
         </div>
     </div>
 </section>
+
 
 <button type="button" id="caspianLauncher"
     aria-controls="caspianPanel" aria-expanded="false">
