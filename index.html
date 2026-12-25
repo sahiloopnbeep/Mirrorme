@@ -6055,7 +6055,7 @@ document.getElementById('insightsClose')
         </select>
 
         <div class="caspian-actions">
-            <button type="button" class="caspian-control" id="caspianMic">Start microphone</button>
+            <button type="button" class="caspian-control" id="caspianMic">Go hands-free</button>
             <button type="button" class="caspian-control" id="caspianStopVoice">Stop voice</button>
         </div>
 
@@ -6318,61 +6318,73 @@ const consentStatus = $('consentStatus');
 
     stopVoiceButton.addEventListener('click', stopVoice);
 
-    micButton.addEventListener('click', async () => {
-        const SpeechRecognition =
-            window.SpeechRecognition || window.webkitSpeechRecognition;
+   micButton.addEventListener('click', async () => {
+    const SpeechRecognition =
+        window.SpeechRecognition || window.webkitSpeechRecognition;
 
-        if (!SpeechRecognition) {
-            status.textContent =
-                'Voice recognition is not supported by this browser. Please use text chat or try a supported browser.';
-            return;
+    if (!SpeechRecognition) {
+        status.textContent =
+            'Voice recognition is not supported by this browser. Please use text chat or try a supported browser.';
+        return;
+    }
+
+    if (!voiceConsent.checked) {
+        status.textContent =
+            'Please select the microphone consent box first.';
+        return;
+    }
+
+    try {
+        await saveConsent('caspian_voice', 'granted');
+
+        if (!recognition) {
+            recognition = new SpeechRecognition();
+            recognition.continuous = true;
+            recognition.interimResults = false;
+
+            recognition.onresult = event => {
+                const result = event.results[event.results.length - 1];
+
+                if (!result.isFinal) return;
+
+                const transcript = result[0].transcript.trim();
+
+                if (transcript) {
+                    sendMessage(transcript);
+                }
+            };
+
+            recognition.onerror = event => {
+                status.textContent =
+                    'Voice recognition: ' + event.error;
+            };
+
+            recognition.onend = () => {
+                if (
+                    voiceActive &&
+                    !window.speechSynthesis.speaking
+                ) {
+                    try {
+                        recognition.start();
+                    } catch (_) {}
+                }
+            };
         }
 
-        if (!voiceConsent.checked) {
-            status.textContent = 'Please select the microphone consent box first.';
-            return;
-        }
+        recognition.lang = languageSelect.value;
+        voiceActive = true;
+        recognition.start();
 
-        try {
-            await saveConsent('caspian_voice', 'granted');
+        micButton.textContent = 'Hands-free active';
+        status.textContent =
+            'Caspian is listening. Speak naturally and Caspian will respond aloud.';
 
-            if (!recognition) {
-                recognition = new SpeechRecognition();
-                recognition.continuous = true;
-                recognition.interimResults = false;
-
-                recognition.onresult = event => {
-                    const result = event.results[event.results.length - 1];
-                    if (!result.isFinal) return;
-
-                    const transcript = result[0].transcript.trim();
-                    if (transcript) {
-                        sendMessage(transcript);
-                    }
-                };
-
-                recognition.onerror = event => {
-                    status.textContent = 'Voice recognition: ' + event.error;
-                };
-
-                recognition.onend = () => {
-                    if (voiceActive) {
-                        try { recognition.start(); } catch (_) {}
-                    }
-                };
-            }
-
-            recognition.lang = languageSelect.value;
-            voiceActive = true;
-            recognition.start();
-
-            micButton.textContent = 'Microphone active';
-            status.textContent = 'Listening. Speak naturally; select Stop voice to finish.';
-        } catch (error) {
-            voiceActive = false;
-            status.textContent = error.message || 'Unable to start microphone.';
-        }
-    });
+    } catch (error) {
+        voiceActive = false;
+        status.textContent =
+            error.message || 'Unable to start hands-free mode.';
+    }
+});
 
     voiceConsent.addEventListener('change', async () => {
         if (!voiceConsent.checked) {
