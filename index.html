@@ -6360,15 +6360,10 @@ const consentStatus = $('consentStatus');
             };
 
             recognition.onend = () => {
-                if (
-                    voiceActive &&
-                    !window.speechSynthesis.speaking
-                ) {
-                    try {
-                        recognition.start();
-                    } catch (_) {}
-                }
-            };
+    if (!voiceActive) {
+        micButton.textContent = 'Go hands-free';
+    }
+};
         }
 
         recognition.lang = languageSelect.value;
