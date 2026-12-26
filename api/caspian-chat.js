@@ -116,7 +116,7 @@ async function findFoodNutrition(foodName, quantityGrams, apiKey) {
             },
             body: JSON.stringify({
                 query: foodName,
-                pageSize: 5,
+                pageSize: 10,
                 dataType: [
                     'Foundation',
                     'SR Legacy'
@@ -138,7 +138,61 @@ async function findFoodNutrition(foodName, quantityGrams, apiKey) {
         return null;
     }
 
-    const selectedFood = foods[0];
+    const queryWords = foodName
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .split(/\s+/)
+        .filter(word => word.length > 2);
+
+    const unsuitableTerms = [
+        'breaded',
+        'battered',
+        'stuffed',
+        'nuggets',
+        'tenders',
+        'sausage',
+        'processed'
+    ];
+
+    const rankedFoods = foods
+        .map(food => {
+            const description = (food.description || '').toLowerCase();
+
+            let score = 0;
+
+            for (const word of queryWords) {
+                if (description.includes(word)) {
+                    score += 2;
+                }
+            }
+
+            for (const term of unsuitableTerms) {
+                if (
+                    description.includes(term) &&
+                    !foodName.toLowerCase().includes(term)
+                ) {
+                    score -= 5;
+                }
+            }
+
+            if (
+                description.includes('meat only') &&
+                foodName.toLowerCase().includes('breast')
+            ) {
+                score += 2;
+            }
+
+            return { food, score };
+        })
+        .sort((a, b) => b.score - a.score);
+
+    const bestMatch = rankedFoods[0];
+
+    if (!bestMatch || bestMatch.score < 4) {
+        return null;
+    }
+
+    const selectedFood = bestMatch.food;
 
     const detailResponse = await fetch(
         USDA_URL +
