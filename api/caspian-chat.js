@@ -72,12 +72,19 @@ function roundNutrients(nutrients) {
 
 function extractNutrients(food) {
     const result = emptyNutrients();
+
     const entries = Array.isArray(food.foodNutrients)
         ? food.foodNutrients
         : [];
 
     for (const [name, definition] of Object.entries(NUTRIENTS)) {
         const match = entries.find(item => {
+            const nutrientId = item.nutrient?.id;
+
+            if (nutrientId !== undefined) {
+                return String(nutrientId) === definition.number;
+            }
+
             const number =
                 item.nutrient?.number ??
                 item.nutrientNumber ??
@@ -99,7 +106,6 @@ function extractNutrients(food) {
 
     return result;
 }
-
 async function findFoodNutrition(foodName, quantityGrams, apiKey) {
     const searchResponse = await fetch(
         USDA_URL + '/foods/search?api_key=' + encodeURIComponent(apiKey),
