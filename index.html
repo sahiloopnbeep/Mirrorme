@@ -6599,8 +6599,46 @@ $('closePostureStudio').addEventListener('click', () => {
             }
 
             const reply = result.reply.trim();
+
 addMessage(reply, 'assistant');
 addNutritionSummary(result.nutrition);
+
+for (const [circleName, circle] of [
+    ['Movement — Kinetic Squad', result.movement],
+    ['Mind — Cognitive Circuit', result.mind]
+]) {
+    if (!circle) continue;
+
+    const sections = [circleName];
+
+    if (circle.summary) {
+        sections.push(circle.summary);
+    }
+
+    if (Array.isArray(circle.observations) && circle.observations.length) {
+        sections.push(
+            'Recorded observations:\n' +
+            circle.observations.map(item =>
+                typeof item === 'string' ? item : JSON.stringify(item)
+            ).join('\n')
+        );
+    }
+
+    if (Array.isArray(circle.recommendations) && circle.recommendations.length) {
+        sections.push(
+            'Recommendations:\n' +
+            circle.recommendations.map(item =>
+                typeof item === 'string' ? item : JSON.stringify(item)
+            ).join('\n')
+        );
+    }
+
+    if (sections.length > 1) {
+        addMessage(sections.join('\n\n'), 'assistant');
+    }
+}
+
+status.textContent = '';
 status.textContent = '';
 
             if (voiceActive && 'speechSynthesis' in window) {
