@@ -625,10 +625,20 @@ if (!workerResponse.ok) {
                 : [];
 
             if (!foods.length) {
-                return jsonResponse(res, 200, {
-                    reply: result.reply.trim(),
-                    nutrition
-                });
+                        return jsonResponse(res, 200, {
+            reply: result.reply.trim(),
+            nutrition,
+            movement: result.movement || {
+                summary: "",
+                observations: [],
+                recommendations: []
+            },
+            mind: result.mind || {
+                summary: "",
+                observations: [],
+                recommendations: []
+            }
+        });
             }
 
             const missingQuantity = foods.some(food =>
