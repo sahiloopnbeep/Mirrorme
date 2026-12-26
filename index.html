@@ -6615,31 +6615,70 @@ $('closePostureStudio').addEventListener('click', () => {
         'Caspian’s latest reply added. You can edit it.';
 });
 
-$('downloadBodyBalanceDraft').addEventListener('click', () => {
+
+$('downloadBodyBalanceDraft').addEventListener('click', async () => {
     const content = $('bodyBalanceDraft').value.trim();
+    const button = $('downloadBodyBalanceDraft');
+    const status = $('bodyBalanceEditorStatus');
+    const circle = $('bodyBalanceCircle').value;
 
     if (!content) {
-        $('bodyBalanceEditorStatus').textContent =
-            'Add some content before downloading.';
+        status.textContent = 'Complete your document before downloading.';
         return;
     }
 
-    const file = new Blob([content], {
-        type: 'text/plain;charset=utf-8'
-    });
+    button.disabled = true;
+    status.textContent = 'Saving your approved plan…';
 
-    const url = URL.createObjectURL(file);
-    const link = document.createElement('a');
+    try {
+        const response = await fetch('/api/body-balance-storage', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                action: 'save_document',
+                title: 'Approved Body Balance Plan - ' + circle,
+                circle: circle,
+                content: content
+            })
+        });
 
-    link.href = url;
-    link.download = 'Body-Balance-Discussion.txt';
-    link.click();
+        const result = await response.json();
 
-    URL.revokeObjectURL(url);
+        if (!response.ok || !result.ok) {
+            throw new Error(
+                result.error || 'Unable to save your plan.'
+            );
+        }
 
-    $('bodyBalanceEditorStatus').textContent =
-        'Your document has been downloaded.';
+        const file = new Blob([content], {
+            type: 'text/plain;charset=utf-8'
+        });
+
+        const url = URL.createObjectURL(file);
+        const link = document.createElement('a');
+
+        link.href = url;
+        link.download = result.filename + '.txt';
+
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+        status.textContent =
+            'Your plan has been downloaded and backed up successfully.';
+
+    } catch (error) {
+        status.textContent = error.message;
+    } finally {
+        button.disabled = false;
+    }
 });
+
     function addNutritionSummary(nutrition) {
     if (!nutrition || typeof nutrition !== 'object') return;
 
