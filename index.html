@@ -6588,13 +6588,48 @@ $('closePostureStudio').addEventListener('click', () => {
     });
 });
 
-    function addMessage(text, role) {
-        const item = document.createElement('div');
-        item.className = 'caspian-message ' + role;
-        item.textContent = text;
-        messages.appendChild(item);
-        messages.scrollTop = messages.scrollHeight;
+   function addMessage(text, role) {
+    const item = document.createElement('div');
+    item.className = 'caspian-message ' + role;
+    item.textContent = text;
+    messages.appendChild(item);
+    messages.scrollTop = messages.scrollHeight;
+
+    if (!['user', 'assistant'].includes(role)) {
+        return;
     }
+
+    const message = String(text).trim();
+
+    if (!message) {
+        return;
+    }
+
+    fetch('/api/body-balance-storage', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            action: 'append_chat',
+            role: role,
+            message: message
+        })
+    })
+    .then(async response => {
+        const result = await response.json();
+
+        if (!response.ok || !result.ok) {
+            throw new Error(
+                result.error || 'Unable to save chat history.'
+            );
+        }
+    })
+    .catch(error => {
+        console.error('Body Balance chat history error:', error);
+    });
+}
     $('addCaspianReply').addEventListener('click', () => {
     const replies = messages.querySelectorAll('.caspian-message.assistant');
     const latestReply = replies[replies.length - 1];
