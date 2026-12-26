@@ -898,7 +898,56 @@ button.calendar-day {
         font-size: 0.65rem;
     }
 }
+#caspianPanel.caspian-editor-mode {
+    right:2vw;
+    bottom:2vh;
+    width:min(1000px,96vw);
+    height:min(92vh,900px);
+}
 
+#bodyBalanceEditor {
+    display:none;
+    padding:14px;
+    border-top:1px solid #E9E2ED;
+    background:#fff;
+}
+
+#caspianPanel.caspian-editor-mode #bodyBalanceEditor {
+    display:block;
+}
+
+#bodyBalanceEditor select,
+#bodyBalanceDraft {
+    width:100%;
+    box-sizing:border-box;
+    margin-top:8px;
+    padding:11px;
+    border:1px solid #DCCFE5;
+    border-radius:9px;
+    font:13px Inter,sans-serif;
+}
+
+#bodyBalanceDraft {
+    min-height:170px;
+    resize:vertical;
+    line-height:1.6;
+}
+
+#bodyBalanceEditor button {
+    margin:8px 6px 0 0;
+    padding:10px 14px;
+    border:0;
+    border-radius:8px;
+    background:#44215D;
+    color:#fff;
+    font-weight:600;
+    cursor:pointer;
+}
+
+#bodyBalanceEditorStatus {
+    font-size:11px;
+    color:#718391;
+}
 </style>
 
     
@@ -6394,6 +6443,25 @@ document.getElementById('insightsClose')
         <option value="ar-SA">Arabic</option>
         <option value="sa-IN">Sanskrit</option>
     </select>
+</div>
+    <div id="bodyBalanceEditor">
+    <strong>Body Balance Discussion Document</strong>
+    <p>Discuss your choices with Caspian, then collect the conclusions you want to keep.</p>
+
+    <select id="bodyBalanceCircle">
+        <option value="Nutrition">Nutrition — Fuel Matrix</option>
+        <option value="Movement">Movement — Kinetic Squad</option>
+        <option value="Mind">Mind — Cognitive Circuit</option>
+        <option value="General">General Body Balance Discussion</option>
+    </select>
+
+    <textarea id="bodyBalanceDraft"
+        placeholder="Your informed choices and final conclusions will be collected here. You can edit this document at any time."></textarea>
+
+    <button type="button" id="addCaspianReply">Add Caspian's latest reply</button>
+    <button type="button" id="downloadBodyBalanceDraft">Download document</button>
+
+    <div id="bodyBalanceEditorStatus" aria-live="polite"></div>
 </div>
 </section>
 
