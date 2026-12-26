@@ -6579,6 +6579,14 @@ $('closePostureStudio').addEventListener('click', () => {
 
         if (open) input.focus();
     }
+    $('openBodyBalanceEditor').addEventListener('click', () => {
+    setOpen(true);
+    panel.classList.add('caspian-editor-mode');
+    $('bodyBalanceEditor').scrollIntoView({
+        behavior: 'smooth',
+        block: 'nearest'
+    });
+});
 
     function addMessage(text, role) {
         const item = document.createElement('div');
