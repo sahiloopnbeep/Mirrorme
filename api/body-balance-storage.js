@@ -122,7 +122,7 @@ module.exports = async function handler(req, res) {
         const body = req.body || {};
         const action = body.action;
 
-        if (!['save_document', 'append_chat'].includes(action)) {
+       if (!['save_document', 'append_chat', 'save_intelligence'].includes(action)) {
             return jsonResponse(res, 400, {
                 error: 'Invalid storage action'
             });
@@ -152,6 +152,20 @@ module.exports = async function handler(req, res) {
                 });
             }
         }
+        if (action === 'save_intelligence') {
+    if (
+        (typeof body.content !== 'string' &&
+         typeof body.continuity !== 'string') ||
+        (typeof body.content === 'string' && body.content.length > 50000) ||
+        (typeof body.continuity === 'string' && body.continuity.length > 50000) ||
+        !(String(body.content || '').trim() ||
+          String(body.continuity || '').trim())
+    ) {
+        return jsonResponse(res, 400, {
+            error: 'Invalid intelligence content'
+        });
+    }
+}
 
         const memberId = await getMemberId(email);
 
@@ -165,15 +179,21 @@ module.exports = async function handler(req, res) {
                 action,
                 memberId,
                 ...(action === 'save_document'
-                    ? {
-                        content: body.content,
-                        title: body.title,
-                        circle: body.circle
-                    }
-                    : {
-                        role: body.role,
-                        message: body.message
-                    })
+    ? {
+        content: body.content,
+        title: body.title,
+        circle: body.circle
+    }
+    : action === 'append_chat'
+    ? {
+        role: body.role,
+        message: body.message
+    }
+    : {
+        circle: body.circle,
+        content: body.content || '',
+        continuity: body.continuity || ''
+    })
             }),
             signal: AbortSignal.timeout(30000)
         });
