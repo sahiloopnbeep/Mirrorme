@@ -6516,6 +6516,50 @@ $('closePostureStudio').addEventListener('click', () => {
         messages.appendChild(item);
         messages.scrollTop = messages.scrollHeight;
     }
+    function addNutritionSummary(nutrition) {
+    if (!nutrition || typeof nutrition !== 'object') return;
+
+    const totals = nutrition.totals;
+
+    if (!totals || typeof totals !== 'object') return;
+
+    const labels = {
+        protein: 'Protein',
+        carbohydrates: 'Carbohydrates',
+        fat: 'Fat',
+        fibre: 'Fibre',
+        calcium: 'Calcium',
+        iron: 'Iron',
+        magnesium: 'Magnesium',
+        potassium: 'Potassium',
+        sodium: 'Sodium',
+        zinc: 'Zinc',
+        vitamin_c: 'Vitamin C',
+        vitamin_b12: 'Vitamin B12',
+        vitamin_d: 'Vitamin D',
+        folate: 'Folate'
+    };
+
+    const lines = ['Nutrition summary'];
+
+    for (const [key, label] of Object.entries(labels)) {
+        const item = totals[key];
+
+        if (!item || !Number.isFinite(Number(item.value))) continue;
+
+        lines.push(
+            label + ': ' + item.value + ' ' + (item.unit || '')
+        );
+    }
+
+    if (nutrition.saved === true) {
+        lines.push('Food entry: Successfully saved');
+    } else if (nutrition.intent === 'food_log') {
+        lines.push('Food entry: Not confirmed as saved');
+    }
+
+    addMessage(lines.join('\n'), 'assistant');
+}
 
     launcher.addEventListener('click', () => {
         setOpen(!panel.classList.contains('caspian-open'));
@@ -6554,8 +6598,9 @@ $('closePostureStudio').addEventListener('click', () => {
             }
 
             const reply = result.reply.trim();
-            addMessage(reply, 'assistant');
-            status.textContent = '';
+addMessage(reply, 'assistant');
+addNutritionSummary(result.nutrition);
+status.textContent = '';
 
             if (voiceActive && 'speechSynthesis' in window) {
                 if (recognition) {
