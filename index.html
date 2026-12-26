@@ -6447,7 +6447,7 @@ document.getElementById('insightsClose')
     Open Discussion Editor
 </button>
 </div>
-    <div id="bodyBalanceEditor">
+   <div id="bodyBalanceEditor">
     <strong>Body Balance Discussion Document</strong>
     <p>Discuss your choices with Caspian, then collect the conclusions you want to keep.</p>
 
@@ -6455,14 +6455,14 @@ document.getElementById('insightsClose')
         <option value="Nutrition">Nutrition — Fuel Matrix</option>
         <option value="Movement">Movement — Kinetic Squad</option>
         <option value="Mind">Mind — Cognitive Circuit</option>
-        <option value="General">General Body Balance Discussion</option>
     </select>
 
     <textarea id="bodyBalanceDraft"
         placeholder="Your informed choices and final conclusions will be collected here. You can edit this document at any time."></textarea>
 
     <button type="button" id="addCaspianReply">Add Caspian's latest reply</button>
-    <button type="button" id="downloadBodyBalanceDraft">Download document</button>
+    <button type="button" id="saveBodyBalanceDraft">Save</button>
+    <button type="button" id="downloadBodyBalancePDF">Download PDF</button>
 
     <div id="bodyBalanceEditorStatus" aria-live="polite"></div>
 </div>
@@ -6616,19 +6616,20 @@ $('closePostureStudio').addEventListener('click', () => {
 });
 
 
-$('downloadBodyBalanceDraft').addEventListener('click', async () => {
+
+$('saveBodyBalanceDraft').addEventListener('click', async () => {
     const content = $('bodyBalanceDraft').value.trim();
-    const button = $('downloadBodyBalanceDraft');
-    const status = $('bodyBalanceEditorStatus');
     const circle = $('bodyBalanceCircle').value;
+    const button = $('saveBodyBalanceDraft');
+    const status = $('bodyBalanceEditorStatus');
 
     if (!content) {
-        status.textContent = 'Complete your document before downloading.';
+        status.textContent = 'Please enter content before saving.';
         return;
     }
 
     button.disabled = true;
-    status.textContent = 'Saving your approved plan…';
+    status.textContent = 'Saving your content…';
 
     try {
         const response = await fetch('/api/body-balance-storage', {
@@ -6639,7 +6640,6 @@ $('downloadBodyBalanceDraft').addEventListener('click', async () => {
             },
             body: JSON.stringify({
                 action: 'save_document',
-                title: 'Approved Body Balance Plan - ' + circle,
                 circle: circle,
                 content: content
             })
@@ -6648,29 +6648,10 @@ $('downloadBodyBalanceDraft').addEventListener('click', async () => {
         const result = await response.json();
 
         if (!response.ok || !result.ok) {
-            throw new Error(
-                result.error || 'Unable to save your plan.'
-            );
+            throw new Error(result.error || 'Unable to save your content.');
         }
 
-        const file = new Blob([content], {
-            type: 'text/plain;charset=utf-8'
-        });
-
-        const url = URL.createObjectURL(file);
-        const link = document.createElement('a');
-
-        link.href = url;
-        link.download = result.filename + '.txt';
-
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-
-        status.textContent =
-            'Your plan has been downloaded and backed up successfully.';
+        status.textContent = circle + ' content saved successfully.';
 
     } catch (error) {
         status.textContent = error.message;
@@ -6678,6 +6659,71 @@ $('downloadBodyBalanceDraft').addEventListener('click', async () => {
         button.disabled = false;
     }
 });
+
+
+$('downloadBodyBalancePDF').addEventListener('click', async () => {
+    const content = $('bodyBalanceDraft').value.trim();
+    const circle = $('bodyBalanceCircle').value;
+    const button = $('downloadBodyBalancePDF');
+    const status = $('bodyBalanceEditorStatus');
+
+    if (!content) {
+        status.textContent = 'Please enter content before downloading.';
+        return;
+    }
+
+    button.disabled = true;
+    status.textContent = 'Preparing your PDF…';
+
+    try {
+        if (!window.jspdf) {
+            await new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js';
+                script.onload = resolve;
+                script.onerror = () => reject(
+                    new Error('Unable to load the PDF service.')
+                );
+                document.head.appendChild(script);
+            });
+        }
+
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF();
+        const margin = 18;
+        const pageHeight = pdf.internal.pageSize.getHeight();
+        const usableWidth = pdf.internal.pageSize.getWidth() - margin * 2;
+
+        pdf.setFontSize(16);
+        pdf.text('Body Balance Discussion Document', margin, 22);
+
+        pdf.setFontSize(11);
+        pdf.text('Journey Circle: ' + circle, margin, 32);
+
+        pdf.setFontSize(10);
+        const lines = pdf.splitTextToSize(content, usableWidth);
+        let y = 43;
+
+        lines.forEach(line => {
+            if (y > pageHeight - margin) {
+                pdf.addPage();
+                y = margin;
+            }
+
+            pdf.text(line, margin, y);
+            y += 5;
+        });
+
+        pdf.save('Body-Balance-' + circle + '.pdf');
+        status.textContent = 'Your PDF has been downloaded.';
+
+    } catch (error) {
+        status.textContent = error.message;
+    } finally {
+        button.disabled = false;
+    }
+});
+
 
     function addNutritionSummary(nutrition) {
     if (!nutrition || typeof nutrition !== 'object') return;
