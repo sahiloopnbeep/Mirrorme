@@ -8,6 +8,7 @@ const USDA_URL =
     'https://api.nal.usda.gov/fdc/v1';
 
 const NUTRIENTS = {
+    energy: { number: '1008', unit: 'kcal' },
     protein: { number: '1003', unit: 'g' },
     fat: { number: '1004', unit: 'g' },
     carbohydrates: { number: '1005', unit: 'g' },
