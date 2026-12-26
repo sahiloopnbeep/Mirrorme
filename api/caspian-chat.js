@@ -412,11 +412,11 @@ module.exports = async function handler(req, res) {
             });
         }
 
+        
         const calculationUrl =
             supabaseUrl +
-            '/rest/v1/member_calculations?select=id&email=eq.' +
-            encodeURIComponent(email) +
-            '&limit=1';
+            '/rest/v1/member_calculations?select=id,name,age,sex,bmi,whr,gut_health_score,gut_health_insights,gut_clinical_insights,gut_action,allergy_severity,stress_score,stress_interpretation,stress_clinical,stress_action,musculoskeletal_score,musculoskeletal_interpretation,muscle_clinical,muscle_action,metabolic_score,metabolic_interpretation,metabolic_clinical,metabolic_action,metabolic_age,biological_age,age_difference,age_interpretation,nutritional_recommendations,deficiency_micros,synergy,food_sources&email=eq.' +
+            encodeURIComponent(email);
 
         const calculationResponse = await supabaseRequest(
             calculationUrl,
@@ -425,26 +425,22 @@ module.exports = async function handler(req, res) {
 
         if (!calculationResponse.ok) {
             return jsonResponse(res, 500, {
-                error: 'Unable to verify member'
+                error: 'Unable to retrieve member baseline'
             });
         }
 
         const calculations = await calculationResponse.json();
 
-        if (
-            !Array.isArray(calculations) ||
-            calculations.length === 0
-        ) {
+        if (!Array.isArray(calculations) || calculations.length !== 1) {
             return jsonResponse(res, 401, {
-                error: 'Member account not found'
+                error: 'Member assessment could not be uniquely identified'
             });
         }
 
         const memberUrl =
             supabaseUrl +
-            '/rest/v1/members?select=id,email&email=eq.' +
-            encodeURIComponent(email) +
-            '&limit=1';
+            '/rest/v1/members?select=id,email,full_name,location&email=eq.' +
+            encodeURIComponent(email);
 
         const memberResponse = await supabaseRequest(
             memberUrl,
@@ -453,22 +449,59 @@ module.exports = async function handler(req, res) {
 
         if (!memberResponse.ok) {
             return jsonResponse(res, 500, {
-                error: 'Unable to identify member'
+                error: 'Unable to identify member profile'
             });
         }
 
         const memberRecords = await memberResponse.json();
 
-        if (
-            !Array.isArray(memberRecords) ||
-            memberRecords.length === 0
-        ) {
+        if (!Array.isArray(memberRecords) || memberRecords.length !== 1) {
             return jsonResponse(res, 401, {
-                error: 'Member profile not found'
+                error: 'Member profile could not be uniquely identified'
             });
         }
 
         const memberId = memberRecords[0].id;
+        const baseline = calculations[0];
+
+        const memberContext = {
+            profile: {
+                name: memberRecords[0].full_name || baseline.name || null,
+                location: memberRecords[0].location || null,
+                age: baseline.age,
+                sex: baseline.sex
+            },
+            baseline: {
+                bmi: baseline.bmi,
+                whr: baseline.whr,
+                gut_health_score: baseline.gut_health_score,
+                gut_health_insights: baseline.gut_health_insights,
+                gut_clinical_insights: baseline.gut_clinical_insights,
+                gut_action: baseline.gut_action,
+                allergy_severity: baseline.allergy_severity,
+                stress_score: baseline.stress_score,
+                stress_interpretation: baseline.stress_interpretation,
+                stress_clinical: baseline.stress_clinical,
+                stress_action: baseline.stress_action,
+                musculoskeletal_score: baseline.musculoskeletal_score,
+                musculoskeletal_interpretation: baseline.musculoskeletal_interpretation,
+                muscle_clinical: baseline.muscle_clinical,
+                muscle_action: baseline.muscle_action,
+                metabolic_score: baseline.metabolic_score,
+                metabolic_interpretation: baseline.metabolic_interpretation,
+                metabolic_clinical: baseline.metabolic_clinical,
+                metabolic_action: baseline.metabolic_action,
+                metabolic_age: baseline.metabolic_age,
+                biological_age: baseline.biological_age,
+                age_difference: baseline.age_difference,
+                age_interpretation: baseline.age_interpretation,
+                nutritional_recommendations: baseline.nutritional_recommendations,
+                deficiency_micros: baseline.deficiency_micros,
+                synergy: baseline.synergy,
+                food_sources: baseline.food_sources
+            }
+        };
+
 
         const message = req.body && req.body.message;
 
@@ -519,9 +552,10 @@ module.exports = async function handler(req, res) {
                         process.env.CASPIAN_API_SECRET
                 },
                 body: JSON.stringify({
-                    message: message.trim(),
-                    language
-                }),
+    message: message.trim(),
+    language,
+    memberContext
+}),
                 signal: AbortSignal.timeout(30000)
             }
         );
