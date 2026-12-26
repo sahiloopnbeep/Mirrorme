@@ -6595,6 +6595,51 @@ $('closePostureStudio').addEventListener('click', () => {
         messages.appendChild(item);
         messages.scrollTop = messages.scrollHeight;
     }
+    $('addCaspianReply').addEventListener('click', () => {
+    const replies = messages.querySelectorAll('.caspian-message.assistant');
+    const latestReply = replies[replies.length - 1];
+
+    if (!latestReply) {
+        $('bodyBalanceEditorStatus').textContent =
+            'Caspian has not replied yet.';
+        return;
+    }
+
+    const draft = $('bodyBalanceDraft');
+    const heading = $('bodyBalanceCircle').value;
+
+    draft.value += (draft.value.trim() ? '\n\n' : '') +
+        heading + '\n' + latestReply.textContent;
+
+    $('bodyBalanceEditorStatus').textContent =
+        'Caspian’s latest reply added. You can edit it.';
+});
+
+$('downloadBodyBalanceDraft').addEventListener('click', () => {
+    const content = $('bodyBalanceDraft').value.trim();
+
+    if (!content) {
+        $('bodyBalanceEditorStatus').textContent =
+            'Add some content before downloading.';
+        return;
+    }
+
+    const file = new Blob([content], {
+        type: 'text/plain;charset=utf-8'
+    });
+
+    const url = URL.createObjectURL(file);
+    const link = document.createElement('a');
+
+    link.href = url;
+    link.download = 'Body-Balance-Discussion.txt';
+    link.click();
+
+    URL.revokeObjectURL(url);
+
+    $('bodyBalanceEditorStatus').textContent =
+        'Your document has been downloaded.';
+});
     function addNutritionSummary(nutrition) {
     if (!nutrition || typeof nutrition !== 'object') return;
 
