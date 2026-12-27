@@ -178,22 +178,24 @@ module.exports = async function handler(req, res) {
                 secret: process.env.BODY_BALANCE_STORAGE_SECRET,
                 action,
                 memberId,
-                ...(action === 'save_document'
-    ? {
-        content: body.content,
-        title: body.title,
-        circle: body.circle
-    }
-    : action === 'append_chat'
-    ? {
-        role: body.role,
-        message: body.message
-    }
-    : {
-        circle: body.circle,
-        content: body.content || '',
-        continuity: body.continuity || ''
-    })
+                               ...(action === 'save_document'
+                    ? {
+                        content: body.content,
+                        title: body.title,
+                        circle: body.circle
+                    }
+                    : action === 'append_chat'
+                    ? {
+                        role: body.role,
+                        message: body.message
+                    }
+                    : action === 'get_chat_history'
+                    ? {}
+                    : {
+                        circle: body.circle,
+                        content: body.content || '',
+                        continuity: body.continuity || ''
+                    })
             }),
             signal: AbortSignal.timeout(30000)
         });
