@@ -6400,7 +6400,21 @@ document.getElementById('insightsClose')
         <button type="button" id="caspianClose"
             aria-label="Close Caspian">×</button>
     </div>
+<div id="caspianHistoryBar">
+    <button type="button" id="openCaspianHistory">
+        Chat History
+    </button>
+</div>
 
+<div id="caspianHistoryPanel" hidden>
+    <div class="caspian-history-header">
+        <strong>Conversation History</strong>
+        <button type="button" id="closeCaspianHistory">Close</button>
+    </div>
+    <div id="caspianHistoryMessages">
+        Your saved conversations will appear here.
+    </div>
+</div>
     <div id="caspianMessages" role="log" aria-live="polite">
         <div class="caspian-message assistant">
             Hello. I'm Caspian. How can I support your Body Balance journey today?
@@ -6630,6 +6644,69 @@ $('closePostureStudio').addEventListener('click', () => {
         console.error('Body Balance chat history error:', error);
     });
 }
+    $('openCaspianHistory').addEventListener('click', async () => {
+    const historyPanel = $('caspianHistoryPanel');
+    const historyMessages = $('caspianHistoryMessages');
+    const button = $('openCaspianHistory');
+
+    historyPanel.hidden = false;
+    historyMessages.textContent = 'Loading your conversations…';
+    button.disabled = true;
+
+    try {
+        const response = await fetch('/api/body-balance-storage', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                action: 'get_chat_history'
+            })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.ok) {
+            throw new Error(
+                result.error || 'Unable to load conversation history.'
+            );
+        }
+
+        historyMessages.replaceChildren();
+
+        if (!result.messages || result.messages.length === 0) {
+            historyMessages.textContent = 'No saved conversations yet.';
+            return;
+        }
+
+        result.messages.forEach(entry => {
+            const item = document.createElement('div');
+            item.className = 'caspian-message ' +
+                (entry.role === 'user' ? 'user' : 'assistant');
+
+            const date = document.createElement('small');
+            date.textContent = entry.date || '';
+
+            const message = document.createElement('div');
+            message.textContent = entry.conversation || '';
+
+            item.append(date, message);
+            historyMessages.appendChild(item);
+        });
+
+        historyMessages.scrollTop = historyMessages.scrollHeight;
+
+    } catch (error) {
+        historyMessages.textContent = error.message;
+    } finally {
+        button.disabled = false;
+    }
+});
+
+$('closeCaspianHistory').addEventListener('click', () => {
+    $('caspianHistoryPanel').hidden = true;
+});
     $('addCaspianReply').addEventListener('click', () => {
     const replies = messages.querySelectorAll('.caspian-message.assistant');
     const latestReply = replies[replies.length - 1];
