@@ -122,7 +122,7 @@ module.exports = async function handler(req, res) {
         const body = req.body || {};
         const action = body.action;
 
-       if (!['save_document', 'append_chat', 'save_intelligence'].includes(action)) {
+               if (!['save_document', 'append_chat', 'get_chat_history', 'save_intelligence'].includes(action)) {
             return jsonResponse(res, 400, {
                 error: 'Invalid storage action'
             });
