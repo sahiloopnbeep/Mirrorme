@@ -915,7 +915,25 @@ button.calendar-day {
 #caspianPanel.caspian-editor-mode #bodyBalanceEditor {
     display:block;
 }
+.body-balance-editor-header {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    margin-bottom:10px;
+}
 
+.body-balance-editor-header button {
+    flex-shrink:0;
+    margin:0;
+    padding:8px 12px;
+    border:1px solid #DCCFE5;
+    border-radius:8px;
+    background:#fff;
+    color:#49345C;
+    font-size:12px;
+    cursor:pointer;
+}
 #bodyBalanceEditor select,
 #bodyBalanceDraft {
     width:100%;
@@ -6155,6 +6173,31 @@ document.getElementById('insightsClose')
     font-size:11px;
     opacity:.82;
 }
+    #caspianClose {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex-shrink:0;
+    width:34px;
+    height:34px;
+    margin-left:12px;
+    padding:0;
+    border:1px solid rgba(255,255,255,.45);
+    border-radius:8px;
+    background:transparent;
+    color:#fff;
+    font-size:24px;
+    line-height:1;
+    cursor:pointer;
+    visibility:visible;
+    opacity:1;
+    position:relative;
+    z-index:10;
+}
+
+#caspianClose:hover {
+    background:rgba(255,255,255,.15);
+}
 
 #caspianClose {
     border:0;
@@ -6567,9 +6610,13 @@ document.getElementById('insightsClose')
 </button>
 </div>
    <div id="bodyBalanceEditor">
-    <strong>Body Balance Discussion Document</strong>
+    <div class="body-balance-editor-header">
+        <strong>Body Balance Discussion Document</strong>
+        <button type="button" id="closeBodyBalanceEditor">
+            Close Editor
+        </button>
+    </div>
     <p>Discuss your choices with Caspian, then collect the conclusions you want to keep.</p>
-
     <select id="bodyBalanceCircle">
         <option value="Nutrition">Nutrition — Fuel Matrix</option>
         <option value="Movement">Movement — Kinetic Squad</option>
@@ -6758,6 +6805,9 @@ restoreRecentConversation();
         behavior: 'smooth',
         block: 'nearest'
     });
+});
+    $('closeBodyBalanceEditor').addEventListener('click', () => {
+    panel.classList.remove('caspian-editor-mode');
 });
 
    function addMessage(text, role) {
@@ -7113,8 +7163,10 @@ $('downloadBodyBalancePDF').addEventListener('click', async () => {
         setOpen(!panel.classList.contains('caspian-open'));
     });
 
-    $('caspianClose').addEventListener('click', () => setOpen(false));
-
+    $('caspianClose').addEventListener('click', () => {
+    panel.classList.remove('caspian-editor-mode');
+    setOpen(false);
+});
     async function sendMessage(message) {
         if (!message || sendButton.disabled) return;
 
