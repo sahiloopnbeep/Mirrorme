@@ -2159,7 +2159,21 @@ button.calendar-day {
             >
             
         </div>
+<div id="caspianHistoryBar">
+    <button type="button" id="openCaspianHistory">
+        Chat History
+    </button>
+</div>
 
+<div id="caspianHistoryPanel" hidden>
+    <div class="caspian-history-header">
+        <strong>Conversation History</strong>
+        <button type="button" id="closeCaspianHistory">Close</button>
+    </div>
+    <div id="caspianHistoryMessages">
+        Your saved conversations will appear here.
+    </div>
+</div>
 <div class="task-cards-section">
 
     <button
@@ -6019,7 +6033,87 @@ document.getElementById('insightsClose')
     right:22px;
     background:#18A999;
 }
+#caspianHistoryBar {
+    margin: 12px 0 18px;
+}
 
+#openCaspianHistory {
+    width: 100%;
+    padding: 12px 16px;
+    border: 1px solid #DCCFE5;
+    border-radius: 10px;
+    background: #FFFFFF;
+    color: #49345C;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+}
+
+#openCaspianHistory:hover {
+    background: #F7F3FA;
+}
+
+#caspianHistoryPanel[hidden] {
+    display: none;
+}
+
+#caspianHistoryPanel:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+}
+
+#caspianHistoryPanel {
+    position: fixed;
+    top: 90px;
+    left: 24px;
+    z-index: 10001;
+    width: min(520px, calc(100vw - 48px));
+    height: min(680px, calc(100vh - 120px));
+    overflow: hidden;
+    background: #FFFFFF;
+    border: 1px solid #E5DDEC;
+    border-radius: 16px;
+    box-shadow: 0 14px 42px rgba(35, 20, 48, .2);
+    font-family: Inter, sans-serif;
+}
+
+.caspian-history-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px;
+    border-bottom: 1px solid #EAE4EF;
+    color: #49345C;
+}
+
+#closeCaspianHistory {
+    padding: 7px 12px;
+    border: 1px solid #DCCFE5;
+    border-radius: 8px;
+    background: #FFFFFF;
+    color: #49345C;
+    cursor: pointer;
+}
+
+#caspianHistoryMessages {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 16px;
+    background: #FBFAFC;
+}
+
+@media (max-width: 600px) {
+    #caspianHistoryPanel {
+        top: 70px;
+        left: 12px;
+        width: calc(100vw - 24px);
+        height: calc(100vh - 90px);
+    }
+}
 #caspianPanel {
     position:fixed;
     right:22px;
@@ -6069,7 +6163,32 @@ document.getElementById('insightsClose')
     font-size:23px;
     cursor:pointer;
 }
+.caspian-reply-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 9px;
+}
 
+.caspian-reply-actions button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: 1px solid #E5DDEC;
+    border-radius: 8px;
+    background: #FFFFFF;
+    color: #49345C;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.caspian-reply-actions button:hover {
+    background: #F2ECF6;
+    border-color: #CBB9D8;
+}
 #caspianMessages {
     flex:1;
     min-height:90px;
@@ -6400,21 +6519,7 @@ document.getElementById('insightsClose')
         <button type="button" id="caspianClose"
             aria-label="Close Caspian">×</button>
     </div>
-<div id="caspianHistoryBar">
-    <button type="button" id="openCaspianHistory">
-        Chat History
-    </button>
-</div>
 
-<div id="caspianHistoryPanel" hidden>
-    <div class="caspian-history-header">
-        <strong>Conversation History</strong>
-        <button type="button" id="closeCaspianHistory">Close</button>
-    </div>
-    <div id="caspianHistoryMessages">
-        Your saved conversations will appear here.
-    </div>
-</div>
     <div id="caspianMessages" role="log" aria-live="polite">
         <div class="caspian-message assistant">
             Hello. I'm Caspian. How can I support your Body Balance journey today?
@@ -6554,6 +6659,59 @@ $('closePostureStudio').addEventListener('click', () => {
     postureWorkspace.classList.remove('posture-open');
 });
     const messages = $('caspianMessages');
+    async function restoreRecentConversation() {
+    try {
+        const response = await fetch('/api/body-balance-storage', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                action: 'get_chat_history'
+            })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.ok || !Array.isArray(result.messages)) {
+            return;
+        }
+
+        const cutoff = Date.now() - (12 * 60 * 60 * 1000);
+
+        const recentMessages = result.messages.filter(entry => {
+            const timestamp = Date.parse(entry.timestamp);
+
+            return (
+                Number.isFinite(timestamp) &&
+                timestamp >= cutoff &&
+                ['user', 'assistant'].includes(entry.role) &&
+                entry.conversation
+            );
+        });
+
+        if (recentMessages.length === 0) {
+            return;
+        }
+
+        messages.replaceChildren();
+
+        recentMessages.forEach(entry => {
+            const item = document.createElement('div');
+            item.className = 'caspian-message ' + entry.role;
+            item.textContent = entry.conversation;
+            messages.appendChild(item);
+        });
+
+        messages.scrollTop = messages.scrollHeight;
+
+    } catch (error) {
+        console.error('Caspian conversation restoration error:', error);
+    }
+}
+
+restoreRecentConversation();
     const status = $('caspianStatus');
     const form = $('caspianForm');
     const input = $('caspianInput');
@@ -6605,7 +6763,77 @@ $('closePostureStudio').addEventListener('click', () => {
    function addMessage(text, role) {
     const item = document.createElement('div');
     item.className = 'caspian-message ' + role;
-    item.textContent = text;
+
+    const messageText = String(text).trim();
+
+    const content = document.createElement('div');
+    content.textContent = messageText;
+    item.appendChild(content);
+
+    if (role === 'assistant' && messageText) {
+        const actions = document.createElement('div');
+        actions.className = 'caspian-reply-actions';
+
+        const copyButton = document.createElement('button');
+        copyButton.type = 'button';
+        copyButton.textContent = '⧉';
+        copyButton.title = 'Copy reply';
+        copyButton.setAttribute('aria-label', 'Copy reply');
+
+        copyButton.addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(messageText);
+                copyButton.title = 'Copied';
+            } catch (error) {
+                console.error('Unable to copy Caspian reply:', error);
+            }
+        });
+
+        const shareButton = document.createElement('button');
+        shareButton.type = 'button';
+        shareButton.textContent = '↗';
+        shareButton.title = 'Share reply';
+        shareButton.setAttribute('aria-label', 'Share reply');
+
+        shareButton.addEventListener('click', async () => {
+            try {
+                if (navigator.share) {
+                    await navigator.share({
+                        title: 'Caspian — Dietologics',
+                        text: messageText
+                    });
+                } else {
+                    await navigator.clipboard.writeText(messageText);
+                    shareButton.title = 'Copied to clipboard';
+                }
+            } catch (error) {
+                if (error.name !== 'AbortError') {
+                    console.error('Unable to share Caspian reply:', error);
+                }
+            }
+        });
+
+        const readButton = document.createElement('button');
+        readButton.type = 'button';
+        readButton.textContent = '🔊';
+        readButton.title = 'Read aloud';
+        readButton.setAttribute('aria-label', 'Read reply aloud');
+
+        readButton.addEventListener('click', () => {
+            if (!('speechSynthesis' in window)) {
+                return;
+            }
+
+            window.speechSynthesis.cancel();
+
+            const utterance = new SpeechSynthesisUtterance(messageText);
+            window.speechSynthesis.speak(utterance);
+        });
+
+        actions.append(copyButton, shareButton, readButton);
+        item.appendChild(actions);
+    }
+
     messages.appendChild(item);
     messages.scrollTop = messages.scrollHeight;
 
@@ -6613,9 +6841,7 @@ $('closePostureStudio').addEventListener('click', () => {
         return;
     }
 
-    const message = String(text).trim();
-
-    if (!message) {
+    if (!messageText) {
         return;
     }
 
@@ -6628,7 +6854,7 @@ $('closePostureStudio').addEventListener('click', () => {
         body: JSON.stringify({
             action: 'append_chat',
             role: role,
-            message: message
+            message: messageText
         })
     })
     .then(async response => {
