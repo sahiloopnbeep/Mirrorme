@@ -1,10 +1,10 @@
-```html
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Mirror Me — Member Login</title>
+<title>Body Balance — Member Login</title>
 
 <style>
 * {
@@ -37,10 +37,7 @@ body {
     font-size: 34px;
     font-weight: 700;
     margin-bottom: 12px;
-}
-
-.logo span {
-    font-weight: 400;
+    color: #44215D;
 }
 
 .subhead {
@@ -77,7 +74,7 @@ input:focus {
     padding: 14px;
     border: none;
     border-radius: 10px;
-    background: #202936;
+    background: #44215D;
     color: white;
     font-size: 15px;
     font-weight: 600;
@@ -111,7 +108,7 @@ input:focus {
 <div class="login-card">
 
     <div class="logo">
-        Mirror <span>Me</span>
+        Body Balance
     </div>
 
     <div class="subhead">
@@ -120,9 +117,7 @@ input:focus {
 
     <form id="loginForm">
 
-        <label for="emailInput">
-            Email address
-        </label>
+        <label for="emailInput">Email address</label>
 
         <input
             type="email"
@@ -132,9 +127,7 @@ input:focus {
             required
         >
 
-        <label for="pinInput">
-            Access PIN
-        </label>
+        <label for="pinInput">Access PIN</label>
 
         <input
             type="password"
@@ -154,10 +147,7 @@ input:focus {
 
     </form>
 
-    <div
-        id="messageBox"
-        class="message-box"
-    ></div>
+    <div id="messageBox" class="message-box"></div>
 
     <div class="footer-note">
         Use the email address and private Access PIN provided to you.
@@ -210,8 +200,7 @@ loginForm.addEventListener("submit", async function(event) {
         }
 
         messageBox.textContent = "Sign in successful.";
-
-        window.location.href = "/";
+        window.location.replace("/");
 
     } catch (error) {
         messageBox.textContent = "Unable to connect. Please try again.";
@@ -223,4 +212,3 @@ loginForm.addEventListener("submit", async function(event) {
 
 </body>
 </html>
-```
