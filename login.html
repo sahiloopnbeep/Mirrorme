@@ -68,7 +68,24 @@ input {
 input:focus {
     border-color: #7b8798;
 }
+.keep-logged-in {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 0 0 18px;
+}
 
+.keep-logged-in input {
+    width: auto;
+    margin: 0;
+}
+
+.keep-logged-in label {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 500;
+    color: #303846;
+}
 .btn-primary {
     width: 100%;
     padding: 14px;
@@ -99,6 +116,20 @@ input:focus {
     color: #8a94a4;
     font-size: 12px;
     line-height: 1.5;
+}
+    .keep-login {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 0 0 20px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #526775;
+}
+
+.keep-login input {
+    width: auto;
+    margin: 0;
 }
 </style>
 </head>
@@ -136,6 +167,13 @@ input:focus {
             autocomplete="current-password"
             required
         >
+         <div class="keep-logged-in">
+            <input
+                type="checkbox"
+                id="keepLoggedIn"
+            >
+            <label for="keepLoggedIn">Keep me logged in for 30 days</label>
+        </div>
 
         <button
             type="submit"
@@ -161,6 +199,7 @@ const emailInput = document.getElementById("emailInput");
 const pinInput = document.getElementById("pinInput");
 const loginBtn = document.getElementById("loginBtn");
 const messageBox = document.getElementById("messageBox");
+ const keepLoggedIn = document.getElementById("keepLoggedIn");
 
 loginForm.addEventListener("submit", async function(event) {
     event.preventDefault();
@@ -185,9 +224,10 @@ loginForm.addEventListener("submit", async function(event) {
             },
             credentials: "include",
             body: JSON.stringify({
-                email: email,
-                access_key: access_key
-            })
+    email: email,
+    access_key: access_key,
+    keep_logged_in: keepLoggedIn.checked
+})
         });
 
         const result = await response.json();
