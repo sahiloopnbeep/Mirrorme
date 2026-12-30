@@ -48,10 +48,14 @@ module.exports = async function handler(req, res) {
             });
         }
 
-        const payload = {
-            email: normalizedEmail,
-            exp: Date.now() + 8 * 60 * 60 * 1000
-        };
+        const sessionDuration = body.keep_logged_in
+    ? 30 * 24 * 60 * 60 * 1000
+    : 8 * 60 * 60 * 1000;
+
+const payload = {
+    email: normalizedEmail,
+    exp: Date.now() + sessionDuration
+};
 
         const payloadString =
             Buffer.from(
@@ -73,11 +77,12 @@ module.exports = async function handler(req, res) {
             '.' +
             signature;
 
-        res.setHeader(
+                res.setHeader(
             'Set-Cookie',
             'mirror_me_session=' +
-session +
-'; HttpOnly; Secure; SameSite=None; Partitioned; Path=/; Max-Age=28800'
+            session +
+            '; HttpOnly; Secure; SameSite=None; Partitioned; Path=/; Max-Age=' +
+            Math.floor(sessionDuration / 1000)
         );
 
         return res.status(200).json({
