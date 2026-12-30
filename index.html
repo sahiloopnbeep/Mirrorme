@@ -4135,33 +4135,43 @@ function showBaselinePanel(panelName) {
     });
 }
 
-function showBaseline() {
+async function showBaseline() {
     if (!currentMemberData) {
-        fetchDashboardData().then(function () {
-            if (currentMemberData) {
-                showBaseline();
-            }
-        });
+        await fetchDashboardData();
+    }
+
+    if (!currentMemberData) {
         return;
     }
 
-    showProfile();
+    const profileView = document.getElementById('profileView');
+    const baselineView = document.getElementById('baselineView');
+    const placeholder = document.getElementById('placeholder');
+    const treemap = document.getElementById('treemap');
+    const nutritionView = document.getElementById('nutritionView');
+    const profileBtn = document.getElementById('profileBtn');
+    const baselineBtn = document.getElementById('baselineBtn');
 
-    document.getElementById('profileView').style.display = 'none';
-    document.getElementById('profileView').classList.remove('show');
+    profileView.hidden = true;
+    profileView.style.display = 'none';
+    profileView.classList.remove('show');
 
-    document.getElementById('baselineView').style.display = 'block';
-    document.getElementById('baselineView').classList.add('show');
+    baselineView.hidden = false;
+    baselineView.style.display = 'block';
+    baselineView.classList.add('show');
 
-    document.getElementById('placeholder').style.display = 'none';
-    document.getElementById('treemap').classList.remove('show');
-    document.getElementById('nutritionView').style.display = 'none';
+    placeholder.style.display = 'none';
+    treemap.classList.remove('show');
+    nutritionView.style.display = 'none';
 
-    document.querySelectorAll('.data-btn').forEach(function (button) {
+    document.querySelectorAll('.data-btn').forEach(function(button) {
         button.classList.remove('active');
+        button.setAttribute('aria-expanded', 'false');
     });
 
-    document.getElementById('baselineBtn').classList.add('active');
+    profileBtn.setAttribute('aria-expanded', 'false');
+    baselineBtn.classList.add('active');
+    baselineBtn.setAttribute('aria-expanded', 'true');
 
     activeMetric = null;
 }
